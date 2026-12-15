@@ -26,3 +26,9 @@ venv/
 .env
 *.json.key
 service-account*.json
+
+# TouchDesigner incremental saves, backups and crash saves
+TouchDesigner/*.[0-9]*.toe
+TouchDesigner/Backup/
+TouchDesigner/CrashAutoSave*
+

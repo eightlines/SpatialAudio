@@ -1,0 +1,58 @@
+# Bird Loop, live in TouchDesigner
+
+A live version of the Unreal bird loop that needs no Unreal and no prerecorded files. The bird
+flies a closed spline around the listener and calls every few seconds. TouchDesigner renders
+one feed per real speaker as it plays, from the distance attenuation and propagation delay
+between the bird and that speaker. It also renders a binaural mix for headphones at the
+centre. Open `SoundEngine.toe` (TouchDesigner 2025.33230).
+
+Everything lives in `/project1/Bird`. Its Python is in `scripts/`, which the DATs sync to, so
+code changes show up as normal diffs.
+
+## The editor
+
+Open `/project1/Bird/editor` in a viewer (it is also the Perform window). It has three views
+and an info panel:
+
+* **Plan**: from above, with x to the right and y to the front.
+* **Front**: x across, z up.
+* **Side**: y across, z up.
+
+Click a white path point or an orange speaker to select it, then drag it. Dragging in the plan
+moves x and y, in the front view x and z, and in the side view y and z. Moves snap to
+**Drag Snap** (50 mm by default). A floor speaker and the ceiling speaker above it sit on the
+same spot in the plan, so click again to select the other one.
+
+The info panel shows the lap, the time to the next call, the selected item measured from the
+walls and floor, and a speaker-to-speaker distance matrix in mm. The `spacing_mm` DAT has the
+same numbers as a table: distance from the left wall, from the back wall, height above the
+floor, distance to the listener, and distance to every other speaker.
+
+## Parameters on `/project1/Bird`
+
+| Page | What it does |
+| --- | --- |
+| Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, minus **Corner Inset**. **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
+| Speakers | **New Speaker Type** (full range or subwoofer), then **Add Speaker**. For the selected speaker you can set the name, the type and the position in mm, or **Remove Selected Speaker**. |
+| Path | **Lap (s)** sets the time for one trip round the spline. You can set the selected point's position, add a point after it, remove it, or use **Reset to Unreal Loop**. **Drag Snap** and the view zoom are here too. |
+| Audio | **Play** and **Restart Lap**, the call interval and WAV, the speed of sound, the full-level distance (1 m), air absorption, output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
+
+## The audio model
+
+This is the same model as `Tools/spatial_audio/render_mics.py`, run live. For each speaker the
+engine computes the following:
+
+* **Propagation delay:** it works out when the sound heard now left the bird, so Doppler shift
+  follows from the delay.
+* **Inverse-distance gain:** the gain is min(1, 1 m / d).
+* **Air absorption:** a one-pole low-pass that falls from 20 kHz at 2 m to 5 kHz at 20 m.
+
+**Subwoofers** play a low-passed sum of the full-range feeds, because low frequencies are not
+directional. A bird call has almost nothing below 120 Hz, so a sub adds little here, but it is
+supported for other sounds.
+
+**Headphones** hear two ear points 87.5 mm either side of the listener, with a Brown-Duda head
+shadow. The head faces +y.
+
+Speaker N is output channel N of `out_speakers`, in the order of the `speakers` table. To use a
+multichannel interface, set that CHOP to ASIO and turn on **Speaker Device Out**.
