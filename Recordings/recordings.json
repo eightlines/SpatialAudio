@@ -1,0 +1,171 @@
+{
+  "sample_rate": 48000,
+  "lap_seconds": 24.0,
+  "call_interval": 3.0,
+  "normalisation_db": 11.518222961866718,
+  "channels": [
+    {
+      "index": 1,
+      "name": "Floor Front Left",
+      "pos": [
+        600.0,
+        -600.0,
+        -600.0
+      ],
+      "distance_cm": [
+        643.9597427223548,
+        1439.7330725961415
+      ],
+      "gain_db": [
+        -23.165639621846758,
+        -16.177174363965836
+      ],
+      "file": "Mic_1_FloorFrontLeft.wav"
+    },
+    {
+      "index": 2,
+      "name": "Floor Front Right",
+      "pos": [
+        600.0,
+        600.0,
+        -600.0
+      ],
+      "distance_cm": [
+        782.460331181183,
+        1411.545081026171
+      ],
+      "gain_db": [
+        -22.993895058489926,
+        -17.869246582240244
+      ],
+      "file": "Mic_2_FloorFrontRight.wav"
+    },
+    {
+      "index": 3,
+      "name": "Floor Back Right",
+      "pos": [
+        -600.0,
+        600.0,
+        -600.0
+      ],
+      "distance_cm": [
+        622.2082427289884,
+        1379.93903973943
+      ],
+      "gain_db": [
+        -22.797198028176233,
+        -15.878715202891938
+      ],
+      "file": "Mic_3_FloorBackRight.wav"
+    },
+    {
+      "index": 4,
+      "name": "Floor Back Left",
+      "pos": [
+        -600.0,
+        -600.0,
+        -600.0
+      ],
+      "distance_cm": [
+        753.5775883958346,
+        1516.3341789984909
+      ],
+      "gain_db": [
+        -23.615898486359853,
+        -17.542559478797457
+      ],
+      "file": "Mic_4_FloorBackLeft.wav"
+    },
+    {
+      "index": 5,
+      "name": "Ceiling Front Left",
+      "pos": [
+        600.0,
+        -600.0,
+        600.0
+      ],
+      "distance_cm": [
+        786.5414705318494,
+        1492.7508269983412
+      ],
+      "gain_db": [
+        -23.47974640914423,
+        -17.91443251625755
+      ],
+      "file": "Mic_5_CeilingFrontLeft.wav"
+    },
+    {
+      "index": 6,
+      "name": "Ceiling Front Right",
+      "pos": [
+        600.0,
+        600.0,
+        600.0
+      ],
+      "distance_cm": [
+        604.3282589831867,
+        1432.9917718251786
+      ],
+      "gain_db": [
+        -23.12487393409929,
+        -15.625458055199658
+      ],
+      "file": "Mic_6_CeilingFrontRight.wav"
+    },
+    {
+      "index": 7,
+      "name": "Ceiling Back Right",
+      "pos": [
+        -600.0,
+        600.0,
+        600.0
+      ],
+      "distance_cm": [
+        744.247269610038,
+        1476.8064520854025
+      ],
+      "gain_db": [
+        -23.386471621889253,
+        -17.434345000860457
+      ],
+      "file": "Mic_7_CeilingBackRight.wav"
+    },
+    {
+      "index": 8,
+      "name": "Ceiling Back Left",
+      "pos": [
+        -600.0,
+        -600.0,
+        600.0
+      ],
+      "distance_cm": [
+        682.4330660937101,
+        1407.0466831808396
+      ],
+      "gain_db": [
+        -22.966170135070207,
+        -16.681201232888228
+      ],
+      "file": "Mic_8_CeilingBackLeft.wav"
+    },
+    {
+      "index": 0,
+      "name": "Listener Center",
+      "pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "distance_cm": [
+        356.0602372315889,
+        506.35957536866044
+      ],
+      "gain_db": [
+        -14.089180539905787,
+        -11.030469537225155
+      ],
+      "file": "Listener_Center.wav"
+    }
+  ],
+  "eight_channel_file": "Mics_8ch.wav (channel N = Mic N)"
+}
