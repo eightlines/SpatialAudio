@@ -27,7 +27,10 @@ room, through TouchDesigner or any multichannel player.
 | F | First person view from the listener's head |
 | H | Show or hide the sound lines |
 
-The buttons in the left panel do the same as the number keys.
+The buttons in the left panel do the same as the number keys. The selected mic gets a pulsing
+marker with crosshair lines in the 3D view (live and centre modes mark the listener instead).
+
+![Mic 3 selected](Docs/screenshot_mic3_selected.png)
 
 ## How the sound works
 
