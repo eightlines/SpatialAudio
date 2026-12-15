@@ -85,6 +85,11 @@ for ch in info["channels"]:
     t.destination_path = "/Game/SpatialAudio/Recordings"
     t.automated = True; t.replace_existing = True; t.save = False
     tasks.append(t)
+t = unreal.AssetImportTask()
+t.filename = os.path.join(out_dir, "Center_Binaural.wav")
+t.destination_path = "/Game/SpatialAudio/Recordings"
+t.automated = True; t.replace_existing = True; t.save = False
+tasks.append(t)
 unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
 waves = []
 for t, m in zip(tasks, mics):
@@ -93,9 +98,13 @@ for t, m in zip(tasks, mics):
     EAL.save_loaded_asset(w)
     waves.append(w)
     m.set_editor_property("Recording", w)
+center = unreal.load_asset(tasks[-1].imported_object_paths[0])
+center.set_editor_property("looping", True)
+EAL.save_loaded_asset(center)
+waves.append(center)  # Recordings[8] = centre binaural (solo index 9)
 director.set_editor_property("Recordings", waves)
 unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
-print("Rendered %d mic recordings to %s (normalised %.1f dB)" % (len(waves), out_dir, info["normalisation_db"]))
+print("Rendered %d recordings (8 mics + centre binaural) to %s (normalised %.1f dB)" % (len(waves), out_dir, info["normalisation_db"]))
 for ch in info["channels"]:
     print("  %-22s dist %5.0f-%5.0f cm  gain %6.1f to %5.1f dB  %s" % (
         ch["name"], ch["distance_cm"][0], ch["distance_cm"][1], ch["gain_db"][0], ch["gain_db"][1], ch["file"]))

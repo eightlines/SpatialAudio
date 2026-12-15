@@ -1,21 +1,25 @@
 # Spatial Audio: Bird Loop
 
 An Unreal Engine 5.9 test scene for room-scale spatial sound. A red cube (the "bird") flies a
-warped circle around a listener at the centre of a 12 m cube and calls every 3 seconds. Eight
+warped circle (about 22 m across, ±3.8 m up and down) around a listener at the centre of a 12 m
+cube and calls every 3 seconds. The loop is bigger than the cube, so the bird passes outside the
+speaker array and the corners differ by up to about 16 dB. Eight
 virtual microphones sit at the corners of that cube. Each one "records" the bird from its corner
 as a mono file, so the eight files can be played on eight real speakers in the corners of a real
 room, through TouchDesigner or any multichannel player.
 
-![Live spatial monitoring](Docs/screenshot_live.png)
+![Centre headphone monitoring](Docs/screenshot_centre_headphones.png)
 
 ## Run it
 
 1. Open `VolumetricSound.uproject` (UE 5.9) and the map `Content/SpatialAudio/Maps/BirdLoop`.
 2. Press Play. You hear the bird through Unreal's spatial audio, from the centre of the room.
+   For the best headphone experience press **9** (or **C**) for the binaural centre render.
 
 | Key | Action |
 | --- | --- |
 | 1 to 8 | Solo that microphone's recording (mono, synced to the bird) |
+| 9 or C | Centre headphones: binaural stereo render at the listener |
 | 0 or L | Back to live spatial audio at the listener |
 | Tab | Next microphone |
 | Right mouse drag, or WASD | Orbit the view (the listener stays at the centre and turns with the view) |
@@ -24,8 +28,6 @@ room, through TouchDesigner or any multichannel player.
 | H | Show or hide the sound lines |
 
 The buttons in the left panel do the same as the number keys.
-
-![Soloing mic 3](Docs/screenshot_solo_mic3.png)
 
 ## How the sound works
 
@@ -37,6 +39,11 @@ The buttons in the left panel do the same as the number keys.
   (distance / 343 m/s, so Doppler is included). One lap is 24 s with 8 calls, so every file loops
   seamlessly. All files share one normalisation, so their relative levels are real.
 
+* **Centre headphones:** `Center_Binaural.wav` renders each ear 8.75 cm either side of the centre
+  (head facing +X), which gives the time difference between the ears, plus a Brown-Duda
+  spherical head-shadow filter per ear for the level and tone difference. There is no pinna model,
+  so up/down and front/back are weak; left/right is strong (about ±15 dB at the sides).
+
 ![Mic levels over one lap](Docs/recordings_levels.png)
 
 ## The recordings
@@ -45,6 +52,7 @@ The buttons in the left panel do the same as the number keys.
 
 * `Mic_1_FloorFrontLeft.wav` … `Mic_8_CeilingBackLeft.wav`: mono, 48 kHz, 16-bit, 24 s loops.
 * `Mics_8ch.wav`: the same eight in one file, channel N = Mic N.
+* `Center_Binaural.wav`: stereo headphone render at the centre.
 * `Listener_Center.wav`: a mono reference of the centre position.
 * `recordings.json`: positions, distance and gain ranges, normalisation.
 
@@ -66,6 +74,7 @@ Front is +X, right is +Y (Unreal axes), floor is -6 m and ceiling +6 m from the 
 Load `Recordings/Mics_8ch.wav` in an **Audio File In CHOP** (Play Mode: Sequential, Repeat on)
 and send it to an **Audio Device Out CHOP** on an 8-output interface, mapping channel N to the
 speaker in corner N. To play one corner at a time, put a Select CHOP between them.
+For headphones, play `Center_Binaural.wav` on a stereo output instead.
 
 ## Change the scene, then re-render
 

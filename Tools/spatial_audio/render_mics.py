@@ -107,6 +107,48 @@ def render_point(pos, path_t, path_xyz, src_period, sr, lap, c, ref, lpf):
     return np.asarray(y, dtype=np.float32), d, gain
 
 
+HEAD_RADIUS = 8.75  # cm
+
+
+def render_binaural(center, path_t, path_xyz, src_period, sr, lap, c, ref, lpf):
+    """Stereo headphone render at the centre, head facing +X (front), +Y is the right ear.
+
+    Each ear is rendered as its own point 8.75 cm either side of the centre, which gives the
+    interaural time difference. On top, a Brown-Duda spherical head-shadow filter per ear
+    (one pole, one zero, steered by the angle between the ear axis and the bird) gives the
+    level and tone difference between the ears. No pinna model, so elevation and
+    front/back cues are weak.
+    """
+    center = np.asarray(center, dtype=np.float64)
+    out = []
+    w0 = (c / 100.0) / (HEAD_RADIUS / 100.0)      # rad/s, c in m/s over radius in m
+    K = 2.0 * sr
+    lap_n = int(round(lap * sr))
+    t = np.arange(lap_n) / sr
+    for side in (-1.0, 1.0):                      # left ear (-Y), right ear (+Y)
+        ear_dir = np.array([0.0, side, 0.0])
+        ear = center + ear_dir * HEAD_RADIUS
+        y, d, g = render_point(ear, path_t, path_xyz, src_period, sr, lap, c, ref, lpf)
+        # angle between the ear axis and the direction to the bird (at arrival time, close enough)
+        tt = np.mod(t - d / c, lap)
+        bird = np.stack([np.interp(tt, path_t, path_xyz[:, k], period=lap) for k in range(3)], axis=1)
+        v = bird - center
+        v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
+        theta = np.degrees(np.arccos(np.clip(v @ ear_dir, -1, 1)))  # 0 = straight at this ear
+        alpha = (1 + 0.1 / 2) + (1 - 0.1 / 2) * np.cos(np.radians(theta / 150.0 * 180.0))
+        # bilinear transform of H(s) = (1 + alpha s / 2w0) / (1 + s / 2w0)
+        b0 = (2 * w0 + alpha * K); b1 = (2 * w0 - alpha * K)
+        a0 = (2 * w0 + K); a1 = (2 * w0 - K)
+        B0 = (b0 / a0).tolist(); B1 = (b1 / a0).tolist(); A1 = a1 / a0
+        xs = y.tolist(); o = [0.0] * lap_n; xp = 0.0; yp = 0.0
+        for k in range(max(0, lap_n - 4096), lap_n):
+            yp = B0[k] * xs[k] + B1[k] * xp - A1 * yp; xp = xs[k]
+        for k in range(lap_n):
+            yp = B0[k] * xs[k] + B1[k] * xp - A1 * yp; xp = xs[k]; o[k] = yp
+        out.append(np.asarray(o, dtype=np.float32))
+    return np.stack(out, axis=1)
+
+
 def render(scene, project_dir, out_dir):
     sr = int(scene.get("sample_rate", 48000))
     lap = float(scene["lap_seconds"]); interval = float(scene["call_interval"])
@@ -131,6 +173,8 @@ def render(scene, project_dir, out_dir):
                        "distance_cm": [float(d.min()), float(d.max())],
                        "gain_db": [float(20 * np.log10(g.min())), float(20 * np.log10(g.max()))]})
 
+    binaural = render_binaural(scene.get("listener", [0, 0, 0]), path_t, path_xyz, src, sr, lap, c, ref, lpf)
+
     peak = max(float(np.abs(o).max()) for o in outs)
     norm = (10 ** (-1 / 20)) / peak if peak > 0 else 1.0   # -1 dBFS for the loudest channel
     files = []
@@ -140,9 +184,14 @@ def render(scene, project_dir, out_dir):
         r["file"] = fn; files.append(fn)
     eight = np.stack([o * norm for o in outs[:8]], axis=1)
     write_wav(os.path.join(out_dir, "Mics_8ch.wav"), eight, sr)
+    # headphones: normalised on its own (it is listened to alone, not against the corners)
+    bpeak = float(np.abs(binaural).max())
+    write_wav(os.path.join(out_dir, "Center_Binaural.wav"), binaural * ((10 ** (-1 / 20)) / bpeak if bpeak > 0 else 1.0), sr)
+    files.append("Center_Binaural.wav")
     info = {"sample_rate": sr, "lap_seconds": lap, "call_interval": interval,
             "normalisation_db": float(20 * np.log10(norm)), "channels": report,
-            "eight_channel_file": "Mics_8ch.wav (channel N = Mic N)"}
+            "eight_channel_file": "Mics_8ch.wav (channel N = Mic N)",
+            "headphones_file": "Center_Binaural.wav (stereo, head at the centre facing +X)"}
     with open(os.path.join(out_dir, "recordings.json"), "w") as f:
         json.dump(info, f, indent=2)
     return info
