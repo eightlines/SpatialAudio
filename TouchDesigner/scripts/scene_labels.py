@@ -4,8 +4,9 @@ Each table drives one Text TOP (Specification DAT), so each kind of label has it
 font, size and colour on its Text TOP:
 
     labels_speakers -> text_speakers   speaker number and name
-    labels_levels   -> text_levels     distance to the bird (m) and level (dB)
-    labels_points   -> text_points     path point numbers (P1, P2 ...)
+    labels_levels   -> text_levels     the speaker's output level (dB)
+    labels_points   -> text_points     the selected object's point numbers (P1, P2 ...)
+    labels_objects  -> text_objects    each sound object's Label, beside it
     labels_views    -> text_viewname   TOP / FRONT / LEFT / PERSPECTIVE in each pane's corner
 
 Every row is one text block: x, y in pixels from the bottom left of the 1800 x 1000 view
@@ -70,9 +71,16 @@ def onCook(scriptOp):
         else:
             c = Bp.op('null_status')
             g = (lambda n, d=0.0: float(c[n][0]) if c is not None and c.chan(n) is not None else d)
-            rows(P, ['%.1f m  %.0f dB' % (g('dist_%d' % (i + 1)) / 1000.0, g('gain_%d' % (i + 1), -60))
-                     for i in range(len(spk))], 14, -9)
+            rows(P, ['%.0f dB' % g('level_%d' % (i + 1), -100) for i in range(len(spk))], 14, -9)
+    elif name == 'labels_objects':
+        t = Bp.op('null_status')
+        tt = float(t['t'][0]) if t is not None and t.chan('t') is not None else 0.0
+        objs = m.objects()
+        rows([m.obj_pos(o, tt) for o in objs], [o['label'] for o in objs], 12, 10)
     else:
-        P = m.points()
-        rows(P, ['P%d' % (i + 1) for i in range(len(P))], 9, 8)
+        c = m.selected_comp()
+        o = m.find_object(c.name) if c is not None else None
+        if o is not None and o['kind'] != 'static':
+            P = o['points']
+            rows(P, ['P%d' % (i + 1) for i in range(len(P))], 9, 8)
     return

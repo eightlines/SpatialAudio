@@ -4,7 +4,8 @@ The SoundEngine container shows the view as its background (out1) and is the mou
 In Perform View 4-up, a click works in the pane it lands in, with that pane's camera.
 
 (Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
-Left click        select a path point or speaker (nearest on screen); on empty
+Left click        select a point of a sound object (a static object is its own point)
+                  or a speaker (nearest on screen); on empty
                   background a left drag orbits the view, like right drag, or pans
                   it in a Top/Front/Left view or pane (right drag returns to orbiting)
 Left drag         move it across the horizontal plane at its height (in a level view
@@ -39,13 +40,15 @@ def _pick(px, py, v=None):
             d = float(np.hypot(x[k] - px, y[k] - py))
             if z[k] > 0 and d < PICK_PX:
                 hits.append((d, z[k], ('spk', s['row'])))
-    P = m.points()
-    if len(P):
+    for o in m.objects():                      # every point of every object (a static object is one point)
+        P = o['points']
+        if not len(P):
+            continue
         x, y, z = s3.project(s3.td(P), v)
         for k in range(len(P)):
             d = float(np.hypot(x[k] - px, y[k] - py))
             if z[k] > 0 and d < PICK_PX:
-                hits.append((d, z[k], ('pt', k + 1)))
+                hits.append((d, z[k], ('pt', (o['name'], k + 1))))
     if not hits:
         return None
     hits.sort(key=lambda h: (round(h[0] / 4), h[1]))   # nearest on screen, then nearest to camera
@@ -78,8 +81,11 @@ def onOffToOn(panelValue):
             Bp.par.Selspeaker = row
             Bp.par.Selpoint = 0
         else:
-            Bp.par.Selpoint = row
+            m = op('spatial').module
+            names = [c.name for c in m.object_comps()]
             Bp.par.Selspeaker = 0
+            Bp.par.Selobject = names.index(row[0]) + 1
+            Bp.par.Selpoint = row[1]
     return
 
 
@@ -116,8 +122,11 @@ def drag(panel):
     kind, row = ST['item']
     if kind == 'spk' and m.locked():
         return
-    table = Bp.op('speakers' if kind == 'spk' else 'path_points')
-    pos = np.array([float(table[row, c].val) for c in ('x', 'y', 'z')])
+    if kind == 'spk':
+        table, r = Bp.op('speakers'), row
+    else:
+        table, r = m.obj_comp(row[0]).op('points'), row[1]
+    pos = np.array([float(table[r, c].val) for c in ('x', 'y', 'z')])
     q = s3.td(pos)
     px, py = _px(panel)
     v = ST['view']

@@ -192,14 +192,15 @@ def hud():
     b = B()
     c = b.op('null_status')
     g = (lambda n, d=0.0: float(c[n][0]) if c is not None and c.chan(n) is not None else d)
-    lap = float(b.par.Lapseconds)
     state = 'PLAYING' if b.par.Play else 'PAUSED'
     if b.par.Mute:
         state += '  (MUTED)'
-    lines = ['Lap %5.1f / %.0f s    next call %.1f s    %s    %s' % (
-        math.fmod(g('t'), lap), lap, g('nextcall'), state,
-        'SPEAKERS LOCKED' if b.par.Lockspeakers else 'speakers editable')]
     m = sp()
+    objs = m.objects()
+    sounding = [o['label'] for o in objs if g('obj_active_%d' % o['index']) > 0.5]
+    lines = ['t %6.1f s    %s    %d objects, sounding: %s    %s' % (
+        g('t'), state, len(objs), ', '.join(sounding) or '-',
+        'SPEAKERS LOCKED' if b.par.Lockspeakers else 'speakers editable')]
     spk = m.speakers()
     rw, rd, rh = float(b.par.Roomw), float(b.par.Roomd), float(b.par.Roomh)
     i = int(b.par.Selspeaker)
@@ -210,11 +211,12 @@ def hud():
         lines.append('Speaker %d %s (%s): %d mm from left wall, %d from back wall, %d above floor   %.1f dB' % (
             i, s['name'], s['type'], p[0] + rw / 2, p[1] + rd / 2, p[2] + rh / 2, g('level_%d' % i, -100)))
     elif j >= 1:
-        P = m.points()
-        if j <= len(P):
-            p = P[j - 1]
-            lines.append('Path point P%d: x %d  y %d  z %d mm' % (j, p[0], p[1], p[2]))
-    lines.append('Left drag: move point/speaker on its floor plane  |  Shift + left drag: move up/down  |  '
+        c = m.selected_comp()
+        o = m.find_object(c.name) if c is not None else None
+        if o is not None and j <= len(o['points']):
+            p = o['points'][j - 1]
+            lines.append('%s (%s) point P%d: x %d  y %d  z %d mm' % (o['label'], o['kind'], j, p[0], p[1], p[2]))
+    lines.append('Left drag: move point/object/speaker on its floor plane  |  Shift + left drag: move up/down  |  '
                  'Right drag: orbit  |  Middle drag: pan  |  Wheel: zoom  |  1/2/3: Top/Front/Left  |  O/P: ortho/perspective')
     return '\n'.join(lines)
 

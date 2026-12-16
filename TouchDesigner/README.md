@@ -1,9 +1,10 @@
-# Bird Loop, live in TouchDesigner
+# Sound Engine, live in TouchDesigner
 
-A live version of the Unreal bird loop that needs no Unreal and no prerecorded files. The bird
-flies a closed spline around the listener and calls every few seconds. TouchDesigner renders
-one feed per real speaker as it plays, from the distance attenuation and propagation delay
-between the bird and that speaker. It also renders a binaural mix for headphones at the
+A live spatial audio scene that started as the Unreal bird loop. Sound objects move along
+splines or lines, or sit still, and play their audio when triggered or on a loop. The first
+object is the bird, which flies the Unreal spline around the listener and calls every few
+seconds. TouchDesigner renders one feed per real speaker as it plays, from the distance
+attenuation and propagation delay between every object and that speaker. It also renders a binaural mix for headphones at the
 centre. Open `SoundEngine.toe` (TouchDesigner 2025.33230).
 
 Everything lives in `/project1/SoundEngine`. Its Python is in `scripts/`, which the DATs sync to, so
@@ -11,10 +12,10 @@ code changes show up as normal diffs.
 
 **The audio runs in its own process.** `AudioEngine.tox` is loaded by the Engine COMP
 `/project1/SoundEngine/audio_te` (TouchEngine, independent clock), so the editor and the rest of
-the project cannot make the audio stutter. Its inputs are the `path_points` and `speakers`
-tables, and its parameters are bound to the Audio page of `SoundEngine`. It sends back
-`null_status`, with the lap time, the bird position and per-speaker distance, gain and level,
-which the editor draws. The audio device outputs live inside the tox. Its DATs load
+the project cannot make the audio stutter. Its inputs are the `objects`, `obj_points` and
+`speakers` tables, and its parameters are bound to the Audio page of `SoundEngine`. It sends
+back `null_status`, with the time, which objects are sounding and each speaker's level, which
+the editor draws. The audio device outputs live inside the tox. Its DATs load
 `scripts/*.py` when it starts, so after editing `audio_engine.py` or `spatial.py` pulse
 **Initialize** on `audio_te`.
 
@@ -25,7 +26,8 @@ which shows the 3D view (single, or plan + elevations, see **Perform View**), an
 mouse area. The 3D view is a scene like the Unreal level, built
 from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
 (with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
-when louder), the red bird (it swells when it calls), lines from the bird to every speaker
+when louder), a ball for every sound object in its colour (it swells when triggered), lines from every
+sounding object to every speaker
 (brighter for the louder ones), and the listener with a 3D arrow to the front (SOPs `arrow_shaft` and `arrow_head` -> `null_arrow`,
 drawn by `geo_listener` at the listener position; edit those SOPs to restyle it).
 
@@ -73,21 +75,52 @@ The `spacing_mm` DAT has the speaker measurements as a table: distance from the 
 from the back wall, height above the floor, distance to the listener, and distance to every
 other speaker.
 
+## Sound objects
+
+Every sound object is a Base COMP in `/project1/SoundEngine/sound_objects` with its own
+parameters (the **Sound Object** page) and a `points` table:
+
+* **Kind**: **Spline** loops round a closed curve through its points (a new one is a 4-point
+  circle, 3 m radius), **Line** moves back and forth along its points (a new one has 2), and
+  **Static** stays on its one point.
+* **Audio CHOP**: an Audio File In CHOP. The engine plays that CHOP's file itself (WAV, 16/24/32
+  bit or float), so a trigger starts it at an exact sample. Drag the CHOP onto the field, or type
+  a path relative to `sound_objects` (the bird's is `./audio`, inside the Bird COMP).
+* **Gain (dB)**, **Mode**: **Trigger** plays the file once per **Trigger** pulse (and every
+  **Auto Repeat** seconds if that is above 0, the bird uses 3 s); **Loop** plays it round and round,
+  **Trigger** restarts it and **Stop** stops it. **Stop** also cuts one-shots and auto repeat.
+* **Lap (s)**, **Constant Speed** for the movement, **Colour**, **Label**, and **Show Influence
+  Sphere**: three circles at the distance where the object's level falls to **Sphere Edge Level**
+  (Objects page, -20 dB by default), from its gain and the inverse-distance law.
+
+Trigger an object from anywhere with
+`op('/project1/SoundEngine/sound_objects/Bird').par.Trigger.pulse()`, or bind its **Trigger**
+parameter to a CHOP. The pulse bumps a counter (`objects_exec.py`) that the `objects` table
+carries into the engine.
+
+The **Objects** page on SoundEngine has **Add Spline (circle)**, **Add Line (2 points)** and
+**Add Static Object**, the selected object (also picked by clicking one of its points or the
+static object itself), **Trigger** / **Stop** / **Open Parameters** / **Remove** for it, and the
+selected point's position, **Add Point After Selected**, **Remove Selected Point** and
+**Drag Snap**. The selected object's points are white with P1, P2 ... labels; other objects'
+points take their colour. `objects_table.py` builds the `objects` and `obj_points` tables from
+the COMPs.
+
 ## Parameters on `/project1/SoundEngine`
 
 | Page | What it does |
 | --- | --- |
 | Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, **Corner Inset** mm in from the walls (any other speakers stay put). **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
 | Speakers | **New Speaker Type** (full range or subwoofer), then **Add Speaker**. For the selected speaker you can set the name, the type and the position in mm, or **Remove Selected Speaker**. |
-| Path | **Lap (s)** sets the time for one trip round the spline. **Constant Speed** is off by default, which matches the original keyframe timing: every segment between two points takes the same time, so the bird is faster where the points are far apart. The default path is the Unreal spline's 20 points, and it matches the Unreal path exactly. You can set the selected point's position, add a point after it, remove it, or use **Reset to Original Loop**. **Drag Snap** is here too. |
-| Audio | **Play**, **Mute** (silences every output while the bird keeps flying) and **Restart Lap**, the call interval and WAV, the full-level distance (1 m), output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
+| Objects | Add, select, trigger, edit and remove sound objects and their points (see Sound objects), **Drag Snap**, **Sphere Edge Level**. |
+| Audio | **Play**, **Mute** (silences every output while the objects keep moving) and **Restart** (time back to 0, sounds stopped), the full-level distance (1 m), output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
 
 ## The audio model
 
 This is the same model as `Tools/spatial_audio/render_mics.py`, run live. For each speaker the
 engine computes the following:
 
-* **Propagation delay:** it works out when the sound heard now left the bird (speed of sound
+* **Propagation delay:** it works out when the sound heard now left each object (speed of sound
   fixed at 343 m/s), so Doppler shift follows from the delay.
 * **Inverse-distance gain:** the gain is min(1, 1 m / d).
 

@@ -1,21 +1,26 @@
-"""Shared helpers for the live bird loop (module DAT 'spatial' inside /project1/SoundEngine).
+"""Shared helpers for the live audio scene (module DAT 'spatial', in /project1/SoundEngine and in
+AudioEngine.tox, which loads the same file).
 
 Coordinates are millimetres in the ROOM frame, origin at the centre of the room box:
-    x = right, y = front, z = up.
+    x = right, y front, z = up.
 The Unreal version used cm with X front, Y right, Z up, so room (x, y, z) = UE (Y, X, Z) * 10.
 
-Everything that more than one DAT needs lives here: reading the tables, the closed
-Catmull-Rom spline and its arc-length table, the three editor views, the table edits
-behind the custom-parameter pulses, and the live STATUS the audio engine publishes for
-the editor view.
+Sound objects: in the main project every object is a Base COMP in SoundEngine/sound_objects
+with its own parameters (Label, Audio CHOP, Gain, Mode, Trigger ...) and a 'points' table.
+The script DATs 'objects' (one row per object) and 'obj_points' (obj, x, y, z) gather them, and
+the same two tables are passed into the TouchEngine, so this module reads them the same way
+on both sides. Kinds:
+    spline - closed Catmull-Rom loop through its points (starts as a 4-point circle)
+    line   - straight back-and-forth movement between its points (starts with 2)
+    static - one point that does not move
 """
 import math
 import numpy as np
 
 SR = 48000
 
-# live values published by the audio engine (read by the view)
-STATUS = {'t': 0.0, 'bird': np.zeros(3), 'speakers': [], 'calling': 0.0, 'nextcall': 0.0}
+# live values published by the audio engine (read by engine_status.py)
+STATUS = {'t': 0.0, 'speakers': [], 'objects': []}
 # guards parameter callbacks while code writes the inspector parameters itself
 SYNC = {'busy': False}
 
@@ -57,15 +62,41 @@ def speakers():
     return out
 
 
-def points():
-    t = B().op('path_points')
-    pts = []
+OBJ_COLS = ['name', 'label', 'kind', 'file', 'gain_db', 'mode', 'trig', 'stop', 'repeat',
+            'lap', 'const', 'r', 'g', 'b', 'sphere']
+
+
+def objects():
+    """Every sound object as a dict (index is 1-based, in table order), with its points."""
+    t = B().op('objects')
+    tp = B().op('obj_points')
+    pts = {}
+    if tp is not None:
+        for r in range(1, tp.numRows):
+            try:
+                pts.setdefault(tp[r, 'obj'].val, []).append(
+                    [float(tp[r, 'x'].val), float(tp[r, 'y'].val), float(tp[r, 'z'].val)])
+            except Exception:
+                pass
+    out = []
+    if t is None:
+        return out
     for r in range(1, t.numRows):
-        try:
-            pts.append([float(t[r, 'x'].val), float(t[r, 'y'].val), float(t[r, 'z'].val)])
-        except Exception:
-            pass
-    return np.array(pts, dtype=np.float64).reshape(-1, 3)
+        g = (lambda c, d='': t[r, c].val if t[r, c] is not None else d)
+        f = (lambda c, d=0.0: float(g(c)) if g(c) not in ('', None) else d)
+        name = g('name')
+        P = np.array(pts.get(name, []), dtype=np.float64).reshape(-1, 3)
+        out.append(dict(index=len(out) + 1, name=name, label=g('label') or name, kind=g('kind') or 'static',
+                        file=g('file'), gain_db=f('gain_db'), mode=g('mode') or 'trigger',
+                        trig=int(f('trig')), stop=int(f('stop')), repeat=f('repeat'),
+                        lap=max(f('lap', 24.0), 0.1), const=bool(int(f('const'))),
+                        color=(f('r', 1.0), f('g', 1.0), f('b', 1.0)), sphere=bool(int(f('sphere'))),
+                        points=P))
+    return out
+
+
+def find_object(name):
+    return next((o for o in objects() if o['name'] == name), None)
 
 
 def listener():
@@ -96,45 +127,71 @@ def catmull_closed(P, per_seg=32):
     return np.concatenate(segs)
 
 
-_cache = {'key': None}
+_cache = {}
 
 
-def path_table(M=4096):
-    """Positions over one lap, evenly spaced in time.
+def path_table(o, M=4096):
+    """Positions over one lap of object o, evenly spaced in time, and its drawn curve.
 
-    Default (like Unreal's BP_BirdPath, which moves by spline input key): every segment
-    between two points takes the same time, so the bird speeds up where the points are
-    far apart and slows down where they are close. With Constant Speed on, the table is
-    evenly spaced along the spline's length instead."""
-    P = points()
-    const = bool(B().par.Constantspeed)
-    key = (P.tobytes(), const)
-    if _cache['key'] != key:
+    spline: by default (like Unreal's BP_BirdPath, which moves by spline input key) every
+    segment between two points takes the same time; with Constant Speed it is evenly spaced
+    along the length. line: out along the points and back, at constant speed."""
+    P = o['points']
+    key = (o['kind'], P.tobytes(), o['const'])
+    c = _cache.get(o['name'])
+    if c is None or c['key'] != key:
         if len(P) == 0:
             P = np.zeros((1, 3))
-        D = catmull_closed(P, 64)
-        if const:
+        if o['kind'] == 'spline' and len(P) >= 3:
+            D = catmull_closed(P, 64)
             loop = np.vstack([D, D[:1]])
-            seg = np.linalg.norm(np.diff(loop, axis=0), axis=1)
-            s = np.concatenate([[0.0], np.cumsum(seg)])
-            L = s[-1] if s[-1] > 0 else 1.0
-            su = np.linspace(0.0, L, M, endpoint=False)
-            T = np.stack([np.interp(su, s, loop[:, k]) for k in range(3)], axis=1)
+            if o['const']:
+                T = _even(loop, M, endpoint=False)
+            else:
+                T = D
+            draw = loop
+        elif o['kind'] in ('spline', 'line') and len(P) >= 2:
+            there = _even(P, M // 2 + 1, endpoint=True)
+            T = np.vstack([there, there[-2:0:-1]])               # out and back
+            draw = P.copy()
         else:
-            T = D
-        _cache.update(key=key, table=T, dense=D)
-    return _cache
+            T = P[:1].copy()
+            draw = P[:1].copy()
+        c = dict(key=key, table=T, dense=draw)
+        _cache[o['name']] = c
+    return c
 
 
-def bird_at(t, lap):
-    """Bird position(s) at time(s) t seconds; one lap of the spline takes `lap` seconds."""
-    T = path_table()['table']
+def _even(curve, M, endpoint):
+    """M samples evenly spaced along the polyline `curve`."""
+    seg = np.linalg.norm(np.diff(curve, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    L = s[-1] if s[-1] > 0 else 1.0
+    su = np.linspace(0.0, L, M, endpoint=endpoint)
+    return np.stack([np.interp(su, s, curve[:, k]) for k in range(3)], axis=1)
+
+
+def obj_pos(o, t):
+    """Object position(s) at time(s) t seconds (one lap takes o['lap'] seconds)."""
+    T = path_table(o)['table']
     M = len(T)
-    f = np.mod(np.asarray(t, dtype=np.float64) / lap, 1.0) * M
+    t = np.asarray(t, dtype=np.float64)
+    if M == 1:
+        return np.broadcast_to(T[0], t.shape + (3,)).copy()
+    f = np.mod(t / o['lap'], 1.0) * M
     fl = np.floor(f)
     i0 = fl.astype(np.int64) % M
     fr = (f - fl)[..., None]
     return T[i0] * (1 - fr) + T[(i0 + 1) % M] * fr
+
+
+def sphere_radius(o):
+    """Distance (mm) at which the object's level falls to Sphere Level (dB): the inverse-distance
+    law, with full level inside the Full-Level Distance."""
+    b = B()
+    ref = max(float(b.par.Refdistance), 1.0)
+    thr = float(b.par.Spherelevel) if hasattr(b.par, 'Spherelevel') else -20.0
+    return ref * 10 ** ((o['gain_db'] - thr) / 20.0)
 
 
 # ---------------------------------------------------------------- edits
@@ -199,39 +256,166 @@ def remove_speaker():
         b.par.Selspeaker = 0
 
 
+# ---------------------------------------------------------------- sound objects (main project)
+
+PALETTE = [(0.27, 0.75, 0.92), (0.55, 0.85, 0.35), (0.95, 0.45, 0.75), (0.95, 0.80, 0.30),
+           (0.60, 0.55, 1.00), (0.35, 0.90, 0.75), (1.00, 0.55, 0.35)]
+KIND_BASE = {'spline': 'Spline', 'line': 'Line', 'static': 'Object'}
+
+
+def objects_comp():
+    return B().op('sound_objects')
+
+
+def obj_comp(name):
+    oc = objects_comp()
+    return oc.op(name) if oc is not None and name else None
+
+
+def object_comps():
+    """The object COMPs in creation order."""
+    oc = objects_comp()
+    if oc is None:
+        return []
+    cs = [c for c in oc.children if c.isCOMP and hasattr(c.par, 'Kind')]
+    return sorted(cs, key=lambda c: (int(c.par.Order), c.name))
+
+
+def selected_comp():
+    cs = object_comps()
+    i = int(B().par.Selobject)
+    return cs[i - 1] if 1 <= i <= len(cs) else None
+
+
+def _pt_table(comp):
+    return comp.op('points') if comp is not None else None
+
+
+def setup_object(c, kind, label, color, order):
+    """Give a Base COMP the sound-object parameters and a points table."""
+    pg = next((p for p in c.customPages if p.name == 'Sound Object'), None) or c.appendCustomPage('Sound Object')
+    if not hasattr(c.par, 'Label'):
+        pg.appendStr('Label', label='Label')
+        k = pg.appendMenu('Kind', label='Kind')[0]
+        k.menuNames = ['spline', 'line', 'static']
+        k.menuLabels = ['Spline (loop)', 'Line (back and forth)', 'Static']
+        k.readOnly = True
+        pg.appendCHOP('Audio', label='Audio CHOP (Audio File In)')
+        g = pg.appendFloat('Gain', label='Gain (dB)')[0]
+        g.normMin, g.normMax, g.default = -40, 12, 0
+        m = pg.appendMenu('Mode', label='Mode')[0]
+        m.menuNames = ['trigger', 'loop']
+        m.menuLabels = ['Trigger (one shot per pulse)', 'Loop (Trigger restarts, Stop stops)']
+        pg.appendPulse('Trigger', label='Trigger')
+        pg.appendPulse('Stop', label='Stop')
+        r = pg.appendFloat('Repeat', label='Auto Repeat (s, 0 = off)')[0]
+        r.normMin, r.normMax = 0, 10
+        lp = pg.appendFloat('Lapseconds', label='Lap (s)')[0]
+        lp.normMin, lp.normMax, lp.default = 1, 120, 24
+        pg.appendToggle('Constantspeed', label='Constant Speed (spline)')
+        pg.appendRGB('Color', label='Colour')
+        pg.appendToggle('Sphere', label='Show Influence Sphere')
+        ip = c.appendCustomPage('Internal')
+        for n in ('Trigcount', 'Stopcount', 'Order'):
+            p = ip.appendInt(n, label=n)[0]
+            p.readOnly = n != 'Order'
+    c.par.Label = label
+    c.par.Kind = kind
+    c.par.Colorr, c.par.Colorg, c.par.Colorb = color
+    c.par.Order = order
+    c.par.Sphere = True
+    t = c.op('points') or c.create(tableDAT, 'points')
+    t.clear()
+    t.appendRow(['x', 'y', 'z'])
+    return t
+
+
+def add_object(kind, name=None, label=None, points=None):
+    """Create a sound object; returns its COMP and selects it."""
+    oc = objects_comp()
+    base = KIND_BASE[kind]
+    if name is None:
+        n = 1
+        while oc.op('%s%d' % (base, n)):
+            n += 1
+        name = '%s%d' % (base, n)
+    cs = object_comps()
+    order = (max(int(c.par.Order) for c in cs) + 1) if cs else 1
+    c = oc.create(baseCOMP, name)
+    c.nodeX, c.nodeY = 200 * (len(cs) % 6), -200 * (len(cs) // 6)
+    t = setup_object(c, kind, label or name, PALETTE[len(cs) % len(PALETTE)], order)
+    if points is None:
+        R = 3000
+        points = {'spline': [(R, 0, 0), (0, R, 0), (-R, 0, 0), (0, -R, 0)],   # a circle
+                  'line': [(-R, 0, 0), (R, 0, 0)],
+                  'static': [(0, R, 0)]}[kind]
+    for p in points:
+        t.appendRow([int(round(v)) for v in p])
+    if kind == 'static':
+        c.par.Mode = 'loop'
+    b = B()
+    b.par.Selobject = len(object_comps())
+    b.par.Selpoint = 1
+    b.par.Selspeaker = 0
+    return c
+
+
+def remove_object():
+    c = selected_comp()
+    if c is not None:
+        c.destroy()
+        B().par.Selobject = 0
+        B().par.Selpoint = 0
+
+
+def trigger_selected(stop=False):
+    c = selected_comp()
+    if c is not None:
+        (c.par.Stop if stop else c.par.Trigger).pulse()
+
+
+def count_pulse(par):
+    """Parameter Execute on the object COMPs: Trigger / Stop bump a counter the engine watches."""
+    c = par.owner
+    if par.name == 'Trigger':
+        c.par.Trigcount = int(c.par.Trigcount) + 1
+    elif par.name == 'Stop':
+        c.par.Stopcount = int(c.par.Stopcount) + 1
+
+
 def add_point():
     b = B()
-    t = b.op('path_points')
-    P = points()
+    c = selected_comp()
+    t = _pt_table(c)
+    if t is None or c.par.Kind.eval() == 'static':
+        return
+    P = np.array([[float(t[r, k].val) for k in ('x', 'y', 'z')] for r in range(1, t.numRows)]).reshape(-1, 3)
     n = len(P)
     i = int(b.par.Selpoint) - 1
-    if n == 0:
-        t.appendRow([0, 0, 0])
-        return
     if not (0 <= i < n):
         i = n - 1
-    mid = catmull_closed(P, 2)[2 * i + 1]   # the spline half way between point i and i+1
-    t.insertRow([int(round(c)) for c in mid], i + 2)
+    if c.par.Kind.eval() == 'spline' and n >= 3:
+        mid = catmull_closed(P, 2)[2 * i + 1]   # the spline half way between point i and i+1
+    elif i + 1 < n:
+        mid = (P[i] + P[i + 1]) / 2
+    else:                                       # after the last point of a line: extend it
+        mid = P[i] + (P[i] - P[i - 1] if n > 1 else np.array([1000.0, 0, 0]))
+    t.insertRow([int(round(v)) for v in mid], i + 2)
     b.par.Selpoint = i + 2
     b.par.Selspeaker = 0
 
 
 def remove_point():
     b = B()
-    t = b.op('path_points')
+    c = selected_comp()
+    t = _pt_table(c)
+    if t is None:
+        return
+    keep = {'spline': 3, 'line': 2, 'static': 1}[c.par.Kind.eval()]
     i = int(b.par.Selpoint)
-    if 1 <= i < t.numRows and t.numRows > 4:   # keep at least 3 points
+    if 1 <= i < t.numRows and t.numRows - 1 > keep:
         t.deleteRow(i)
         b.par.Selpoint = 0
-
-
-def reset_path():
-    t = B().op('path_points')
-    t.clear()
-    t.appendRow(['x', 'y', 'z'])
-    for p in DEFAULT_PATH:
-        t.appendRow(list(p))
-    B().par.Selpoint = 0
 
 
 def move_item(kind, row, pos):
@@ -241,7 +425,10 @@ def move_item(kind, row, pos):
             return
         _set_row(b.op('speakers'), row, pos)
     else:
-        _set_row(b.op('path_points'), row, pos)
+        name, r = row
+        t = _pt_table(obj_comp(name))
+        if t is not None and 1 <= r < t.numRows:
+            _set_row(t, r, pos)
     load_inspector()
 
 
@@ -250,6 +437,9 @@ def load_inspector():
     b = B()
     SYNC['busy'] = True
     try:
+        if hasattr(b.par, 'Selobjname'):
+            c = selected_comp()
+            b.par.Selobjname = c.name if c is not None else ''
         t = b.op('speakers')
         i = int(b.par.Selspeaker)
         if 1 <= i < t.numRows:
@@ -258,9 +448,9 @@ def load_inspector():
             b.par.Spkpos1 = float(t[i, 'x'].val)
             b.par.Spkpos2 = float(t[i, 'y'].val)
             b.par.Spkpos3 = float(t[i, 'z'].val)
-        p = b.op('path_points')
+        p = _pt_table(selected_comp())
         j = int(b.par.Selpoint)
-        if 1 <= j < p.numRows:
+        if p is not None and 1 <= j < p.numRows:
             b.par.Ptpos1 = float(p[j, 'x'].val)
             b.par.Ptpos2 = float(p[j, 'y'].val)
             b.par.Ptpos3 = float(p[j, 'z'].val)
@@ -285,8 +475,8 @@ def write_speaker_from_pars():
 def write_point_from_pars():
     b = B()
     j = int(b.par.Selpoint)
-    p = b.op('path_points')
-    if 1 <= j < p.numRows:
+    p = _pt_table(selected_comp())
+    if p is not None and 1 <= j < p.numRows:
         _set_row(p, j, (float(b.par.Ptpos1), float(b.par.Ptpos2), float(b.par.Ptpos3)))
 
 

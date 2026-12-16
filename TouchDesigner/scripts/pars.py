@@ -14,12 +14,20 @@ def onPulse(par):
         m.add_speaker()
     elif n == 'Removespeaker':
         m.remove_speaker()
+    elif n in ('Addspline', 'Addline', 'Addstatic'):
+        m.add_object({'Addspline': 'spline', 'Addline': 'line', 'Addstatic': 'static'}[n])
+    elif n in ('Triggerobject', 'Stopobject'):
+        m.trigger_selected(stop=(n == 'Stopobject'))
+    elif n == 'Editobject':
+        c = m.selected_comp()
+        if c is not None:
+            c.openParameters()
+    elif n == 'Removeobject':
+        m.remove_object()
     elif n == 'Addpoint':
         m.add_point()
     elif n == 'Removepoint':
         m.remove_point()
-    elif n == 'Resetpath':
-        m.reset_path()
     elif n == 'Resetview':
         b = parent.SoundEngine
         for k in ('Orbitaz', 'Orbitel', 'Orbitdist', 'Orbittarget', 'Panx', 'Pany', 'Panz'):
@@ -38,7 +46,7 @@ def onValueChange(par, prev):
     if m.SYNC['busy']:
         return
     n = par.name
-    if n in ('Selspeaker', 'Selpoint'):
+    if n in ('Selspeaker', 'Selpoint', 'Selobject'):
         m.load_inspector()
     elif n == 'Lockspeakers':
         m.apply_lock()
