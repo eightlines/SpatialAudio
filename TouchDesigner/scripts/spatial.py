@@ -41,13 +41,19 @@ def B():
 def speakers():
     t = B().op('speakers')
     out = []
+    if t.numRows < 2:
+        return out
+    head = [c.val for c in t.row(0)]
+    col = {h: i for i, h in enumerate(head)}
     for r in range(1, t.numRows):
+        row = [c.val for c in t.row(r)]
         try:
-            pos = np.array([float(t[r, 'x'].val), float(t[r, 'y'].val), float(t[r, 'z'].val)])
+            pos = np.array([float(row[col['x']]), float(row[col['y']]), float(row[col['z']])])
         except Exception:
             continue
-        out.append({'row': r, 'index': len(out) + 1, 'name': t[r, 'name'].val,
-                    'type': t[r, 'type'].val or 'fullrange', 'pos': pos})
+        name = row[col['name']] if 'name' in col and col['name'] < len(row) else 'S%d' % r
+        kind = row[col['type']] if 'type' in col and col['type'] < len(row) else 'fullrange'
+        out.append({'row': r, 'index': len(out) + 1, 'name': name, 'type': kind or 'fullrange', 'pos': pos})
     return out
 
 

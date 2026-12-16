@@ -135,11 +135,16 @@ def onGetCookLevel(scriptOp):
 def onCook(scriptOp):
     Bp = parent.Bird
     m = sp()
-    # time-slice output: TouchDesigner sets the length (samples since the last cook)
+    # time-slice output, as long as the input's slice (the silent 48 kHz oscillator).
+    # Order matters: rate, then numSamples, then isTimeSlice (numSamples is locked once
+    # time slice is on, and inside TouchEngine its own value is 1 sample).
+    inp = scriptOp.inputs[0] if scriptOp.inputs else None
+    n = max(int(inp.numSamples) if inp is not None else int(SR / 60), 1)
     scriptOp.clear()
+    scriptOp.isTimeSlice = False
     scriptOp.rate = SR
+    scriptOp.numSamples = n
     scriptOp.isTimeSlice = True
-    n = max(int(scriptOp.numSamples), 1)
 
     callfile = Bp.par.Callfile.eval()
     if S['call'] is None or S['callfile'] != callfile:
@@ -209,7 +214,7 @@ def onCook(scriptOp):
 
     tnow = T / SR
     since = np.mod(tnow, interval)
-    m.STATUS.update(t=tnow, lap=lap, bird=bird_now, speakers=status, play=play,
+    m.STATUS.update(n=n, t=tnow, lap=lap, bird=bird_now, speakers=status, play=play,
                     since_call=since, nextcall=interval - since, interval=interval)
     return
 

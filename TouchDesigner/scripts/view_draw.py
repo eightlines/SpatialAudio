@@ -159,6 +159,21 @@ def draw_info(img, ctx):
         text(img, '(more in the spacing_mm table)', x0 + 12, y, 'dim', 0.38)
 
 
+def engine_status(n):
+    """Live state from the TouchEngine audio process (null_status), as a STATUS-like dict."""
+    c = op('null_status')
+    if c is None or c.numChans == 0 or c.chan('t') is None:
+        return None
+    g = lambda name, d=0.0: float(c[name][0]) if c.chan(name) is not None else d
+    S = {'t': g('t'), 'lap': g('lap', 24.0), 'since_call': g('since_call', 9.0),
+         'nextcall': g('nextcall'), 'play': g('play') > 0.5,
+         'bird': np.array([g('bird_x'), g('bird_y'), g('bird_z')]), 'speakers': []}
+    for i in range(1, n + 1):
+        S['speakers'].append({'dist': g('dist_%d' % i), 'gain_db': g('gain_%d' % i, -60.0),
+                              'level_db': g('level_%d' % i, -100.0)})
+    return S
+
+
 def onSetupParameters(scriptOp):
     return
 
@@ -170,15 +185,15 @@ def onPulse(par):
 def onCook(scriptOp):
     m = op('spatial').module
     Bp = parent.Bird
-    S = m.STATUS
     spk = m.speakers()
+    S = engine_status(len(spk)) or m.STATUS
     status = S.get('speakers', [])
     if len(status) != len(spk):
         status = [{'name': s['name'], 'type': s['type'], 'dist': 0.0, 'gain_db': -60.0, 'level_db': -100.0} for s in spk]
     lap = max(float(Bp.par.Lapseconds), 0.1)
     ctx = dict(room=np.array([float(Bp.par.Roomw), float(Bp.par.Roomd), float(Bp.par.Roomh)]),
                dense=m.path_table()['dense'], points=m.points(), spk=spk, status=status,
-               bird=m.bird_at(S.get('t', 0.0), lap), listener=m.listener(),
+               bird=S['bird'] if S.get('bird') is not None else m.bird_at(S.get('t', 0.0), lap), listener=m.listener(),
                selpoint=int(Bp.par.Selpoint), selspk=int(Bp.par.Selspeaker),
                since_call=S.get('since_call', 9.0), locked=m.locked(), S=S)
     img = np.empty((m.H, m.W, 4), np.uint8)       # the views and info panel cover it all

@@ -9,6 +9,15 @@ centre. Open `SoundEngine.toe` (TouchDesigner 2025.33230).
 Everything lives in `/project1/Bird`. Its Python is in `scripts/`, which the DATs sync to, so
 code changes show up as normal diffs.
 
+**The audio runs in its own process.** `AudioEngine.tox` is loaded by the Engine COMP
+`/project1/Bird/audio_te` (TouchEngine, independent clock), so the editor and the rest of
+the project cannot make the audio stutter. Its inputs are the `path_points` and `speakers`
+tables, and its parameters are bound to the Audio page of `Bird`. It sends back
+`null_status`, with the lap time, the bird position and per-speaker distance, gain and level,
+which the editor draws. The audio device outputs live inside the tox. Its DATs load
+`scripts/*.py` when it starts, so after editing `audio_engine.py` or `spatial.py` pulse
+**Initialize** on `audio_te`.
+
 ## The editor
 
 Open `/project1/Bird/editor` in a viewer (it is also the Perform window). It has three views
@@ -54,5 +63,6 @@ supported for other sounds.
 **Headphones** hear two ear points 87.5 mm either side of the listener, with a Brown-Duda head
 shadow. The head faces +y.
 
-Speaker N is output channel N of `out_speakers`, in the order of the `speakers` table. To use a
-multichannel interface, set that CHOP to ASIO and turn on **Speaker Device Out**.
+Speaker N is output channel N of `out_speakers` (inside `AudioEngine.tox`), in the order of the
+`speakers` table. To use a multichannel interface, open the tox and set that CHOP to ASIO and your device,
+save the tox, and turn on **Speaker Device Out**.

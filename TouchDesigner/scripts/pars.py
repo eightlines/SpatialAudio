@@ -23,7 +23,11 @@ def onPulse(par):
     elif n == 'Resetpath':
         m.reset_path()
     elif n == 'Restart':
-        op('audio_engine').module.restart()
+        te = op('audio_te')            # main project: forward to the TouchEngine audio process
+        if te is not None and hasattr(te.par, 'Restart'):
+            te.par.Restart.pulse()
+        else:                          # inside AudioEngine.tox
+            op('audio_engine').module.restart()
     return
 
 
