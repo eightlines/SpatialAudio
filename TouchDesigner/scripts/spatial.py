@@ -382,6 +382,27 @@ def remove_object():
         B().par.Selpoint = 0
 
 
+def selected_label():
+    """'Label (COMP name)' of the selected object, for Selected Object Name."""
+    c = selected_comp()
+    if c is None:
+        return ''
+    lab = c.par.Label.eval() or c.name
+    return lab if lab == c.name else '%s  (%s)' % (lab, c.name)
+
+
+def label_changed(par):
+    """Rename the object COMP after its Label (a legal, unique operator name)."""
+    c = par.owner
+    want = tdu.legalName(par.eval() or '') or c.name
+    if want == c.name:
+        return
+    name, n = want, 2
+    while c.parent().op(name) is not None and c.parent().op(name) != c:
+        name, n = '%s%d' % (want, n), n + 1
+    c.name = name
+
+
 def trigger_selected(stop=False):
     c = selected_comp()
     if c is not None:
@@ -451,9 +472,6 @@ def load_inspector():
     b = B()
     SYNC['busy'] = True
     try:
-        if hasattr(b.par, 'Selobjname'):
-            c = selected_comp()
-            b.par.Selobjname = c.name if c is not None else ''
         t = b.op('speakers')
         i = int(b.par.Selspeaker)
         if 1 <= i < t.numRows:

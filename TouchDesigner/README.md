@@ -78,7 +78,8 @@ other speaker.
 ## Sound objects
 
 Every sound object is a Base COMP in `/project1/SoundEngine/sound_objects` with its own
-parameters (the **Sound Object** page) and a `points` table:
+parameters (the **Sound Object** page) and a `points` table. Changing its **Label** renames
+the COMP to match (spaces become underscores), and **Selected Object Name** shows the label:
 
 * **Kind**: **Spline** loops round a closed curve through its points (a new one is a 4-point
   circle, 3 m radius), **Line** moves back and forth along its points (a new one has 2), and
