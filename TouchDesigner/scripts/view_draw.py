@@ -186,5 +186,7 @@ def onCook(scriptOp):
         x0, y0, w, h = v['rect']
         img[y0:y0 + h, x0:x0 + w] = draw_view(v, ctx)
     draw_info(img, ctx)
-    scriptOp.copyNumpyArray(img)     # rows top-down (checked in this TD build)
+    # copyNumpyArray takes row 0 as the BOTTOM row; OpenCV drew top-down, so flip.
+    # (The TDMCP capture of the TOP itself shows it the other way up: check in the container.)
+    scriptOp.copyNumpyArray(np.ascontiguousarray(img[::-1]))
     return
