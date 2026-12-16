@@ -34,7 +34,7 @@ when louder), the red bird (it swells when it calls), lines from the bird to eve
 
 The scripts are `scene3d.py` (camera maths shared by the render, labels and picking),
 `scene_sops.py` (lines), `scene_inst.py` (instance tables), `scene_hud.py` (labels and status
-text) and `edit3d.py` (mouse).
+text) and `edit3d.py` (left click and drag) and `orbit3d.py` (right drag and wheel, from the `mouse3d` Mouse In CHOP; Shift comes from the `keys3d` Keyboard In CHOP).
 
 ## The 2D editor
 

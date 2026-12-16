@@ -1,7 +1,6 @@
 """Panel Execute callbacks on the 'viewer3d' container.
 
-Right mouse drag  orbit the camera round the centre of the room
-Wheel             zoom (camera distance)
+(Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
 Left click        select a path point or speaker (nearest on screen)
 Left drag         move it across the horizontal plane at its height
 Shift + left drag move it up or down
@@ -10,7 +9,12 @@ Speakers only move while Lock Speakers + Room is off. Moves snap to Drag Snap (m
 import numpy as np
 
 PICK_PX = 18
-ST = {'orbit': None, 'item': None}
+ST = {'item': None}
+
+
+def _shift():
+    k = parent.Bird.op('keys3d')        # Keyboard In CHOP: panels don't report Shift reliably
+    return k is not None and (k['klshift'] > 0 or k['krshift'] > 0)
 
 
 def _px(panel):
@@ -46,9 +50,7 @@ def onOffToOn(panelValue):
     Bp = parent.Bird
     panel = panelValue.owner
     name = panelValue.name
-    if name == 'rselect':
-        ST['orbit'] = (float(panel.panel.u), float(panel.panel.v), float(Bp.par.Orbitaz), float(Bp.par.Orbitel))
-    elif name == 'lselect':
+    if name == 'lselect':
         px, py = _px(panel)
         item = _pick(px, py)
         ST['item'] = item
@@ -65,9 +67,7 @@ def onOffToOn(panelValue):
 
 
 def onOnToOff(panelValue):
-    if panelValue.name == 'rselect':
-        ST['orbit'] = None
-    elif panelValue.name == 'lselect':
+    if panelValue.name == 'lselect':
         ST['item'] = None
     return
 
@@ -76,18 +76,7 @@ def onValueChange(panelValue, prev):
     Bp = parent.Bird
     panel = panelValue.owner
     name = panelValue.name
-    if name == 'wheel':
-        v = float(panelValue.val)
-        if v:
-            d = float(Bp.par.Orbitdist) * (0.9 if v > 0 else 1.1)
-            Bp.par.Orbitdist = min(max(d, 3.0), 150.0)
-        return
     if name not in ('u', 'v'):
-        return
-    if ST['orbit'] is not None and panel.panel.rselect:
-        u0, v0, az0, el0 = ST['orbit']
-        Bp.par.Orbitaz = az0 - (float(panel.panel.u) - u0) * 270.0
-        Bp.par.Orbitel = min(max(el0 - (float(panel.panel.v) - v0) * 150.0, -85.0), 89.0)
         return
     if ST['item'] is not None and panel.panel.lselect:
         drag(panel)
@@ -105,7 +94,7 @@ def drag(panel):
     pos = np.array([float(table[row, c].val) for c in ('x', 'y', 'z')])
     q = s3.td(pos)
     px, py = _px(panel)
-    if panel.panel.shift:
+    if _shift():
         E, f, r, u, th, tv = s3.basis()
         n = np.array([f[0], 0.0, f[2]])
         if np.linalg.norm(n) < 1e-6:
@@ -123,7 +112,7 @@ def drag(panel):
         new[2] = pos[2]
     snap = max(float(Bp.par.Snap), 1.0)
     new = np.round(new / snap) * snap
-    if panel.panel.shift:          # only the dragged axes snap; the others keep their value
+    if _shift():                   # only the dragged axes snap; the others keep their value
         new[:2] = pos[:2]
     else:
         new[2] = pos[2]
