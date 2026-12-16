@@ -319,9 +319,9 @@ def setup_object(c, kind, label, color, order):
     if not hasattr(c.par, 'Phase'):
         ph = pg.appendFloat('Phase', label='Start Offset (0-1 of a lap)')[0]
         ph.normMin, ph.normMax, ph.min, ph.max, ph.clampMin, ph.clampMax = 0, 1, 0, 1, True, True
-        order = ['Label', 'Kind', 'Audio', 'Gain', 'Mode', 'Trigger', 'Stop', 'Repeat', 'Lapseconds',
+        names = ['Label', 'Kind', 'Audio', 'Gain', 'Mode', 'Trigger', 'Stop', 'Repeat', 'Lapseconds',
                  'Phase', 'Constantspeed', 'Color', 'Sphere']
-        pg.sort(*[n for n in order if hasattr(c.par, n) or hasattr(c.par, n + 'r')])
+        pg.sort(*[n for n in names if hasattr(c.par, n) or hasattr(c.par, n + 'r')])
     if not hasattr(c.par, 'Trigcount'):
         ip = c.appendCustomPage('Internal')
         for n in ('Trigcount', 'Stopcount', 'Order'):
