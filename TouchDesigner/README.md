@@ -91,8 +91,8 @@ parameters (the **Sound Object** page) and a `points` table:
   **Trigger** restarts it and **Stop** stops it. **Stop** also cuts one-shots and auto repeat.
 * **Lap (s)** (24 s for a new object), **Start Offset** (where on the path it starts, 0-1 of a
   lap, so objects on the same path don't move together), **Constant Speed** for the movement, **Colour**, **Label**, and **Show Influence
-  Sphere**: three circles at the distance where the object's level falls to **Sphere Edge Level**
-  (Objects page, -20 dB by default), from its gain and the inverse-distance law.
+  Sphere**: three circles at the distance where the object's level falls to its own **Sphere Edge
+  Level** (-20 dB by default), from its gain and the inverse-distance law.
 
 Trigger an object from anywhere with
 `op('/project1/SoundEngine/sound_objects/Bird').par.Trigger.pulse()`, or bind its **Trigger**
@@ -103,7 +103,8 @@ The **Objects** page on SoundEngine has **Add Spline (circle)**, **Add Line (2 p
 **Add Static Object**, the selected object (also picked by clicking one of its points or the
 static object itself), **Trigger** / **Stop** / **Open Parameters** / **Remove** for it, and the
 selected point's position, **Add Point After Selected**, **Remove Selected Point** and
-**Drag Snap**. The selected object's points are white with P1, P2 ... labels; other objects'
+**Drag Snap**. **Open Selected Object Parameters** opens the object's own parameters (Audio
+CHOP, Gain, Mode ...). The selected object's points are white with P1, P2 ... labels; other objects'
 points take their colour. `objects_table.py` builds the `objects` and `obj_points` tables from
 the COMPs.
 
@@ -113,7 +114,7 @@ the COMPs.
 | --- | --- |
 | Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, **Corner Inset** mm in from the walls (any other speakers stay put). **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
 | Speakers | **New Speaker Type** (full range or subwoofer), then **Add Speaker**. For the selected speaker you can set the name, the type and the position in mm, or **Remove Selected Speaker**. |
-| Objects | Add, select, trigger, edit and remove sound objects and their points (see Sound objects), **Drag Snap**, **Sphere Edge Level**. |
+| Objects | Add, select, trigger, edit and remove sound objects and their points (see Sound objects), **Drag Snap**. |
 | Audio | **Play**, **Mute** (silences every output while the objects keep moving) and **Restart** (time back to 0, sounds stopped), the full-level distance (1 m), output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
 
 ## The audio model

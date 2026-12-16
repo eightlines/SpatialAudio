@@ -63,7 +63,7 @@ def speakers():
 
 
 OBJ_COLS = ['name', 'label', 'kind', 'file', 'gain_db', 'mode', 'trig', 'stop', 'repeat',
-            'lap', 'const', 'r', 'g', 'b', 'sphere', 'phase']
+            'lap', 'const', 'r', 'g', 'b', 'sphere', 'phase', 'sphere_db']
 
 
 def objects():
@@ -91,7 +91,7 @@ def objects():
                         trig=int(f('trig')), stop=int(f('stop')), repeat=f('repeat'),
                         lap=max(f('lap', 24.0), 0.1), const=bool(int(f('const'))),
                         color=(f('r', 1.0), f('g', 1.0), f('b', 1.0)), sphere=bool(int(f('sphere'))),
-                        phase=f('phase'),
+                        phase=f('phase'), sphere_db=f('sphere_db', -20.0),
                         points=P))
     return out
 
@@ -187,12 +187,10 @@ def obj_pos(o, t):
 
 
 def sphere_radius(o):
-    """Distance (mm) at which the object's level falls to Sphere Level (dB): the inverse-distance
-    law, with full level inside the Full-Level Distance."""
-    b = B()
-    ref = max(float(b.par.Refdistance), 1.0)
-    thr = float(b.par.Spherelevel) if hasattr(b.par, 'Spherelevel') else -20.0
-    return ref * 10 ** ((o['gain_db'] - thr) / 20.0)
+    """Distance (mm) at which the object's level falls to its Sphere Edge Level (dB): the
+    inverse-distance law, with full level inside the Full-Level Distance."""
+    ref = max(float(B().par.Refdistance), 1.0)
+    return ref * 10 ** ((o['gain_db'] - o.get('sphere_db', -20.0)) / 20.0)
 
 
 # ---------------------------------------------------------------- edits
@@ -322,6 +320,10 @@ def setup_object(c, kind, label, color, order):
         names = ['Label', 'Kind', 'Audio', 'Gain', 'Mode', 'Trigger', 'Stop', 'Repeat', 'Lapseconds',
                  'Phase', 'Constantspeed', 'Color', 'Sphere']
         pg.sort(*[n for n in names if hasattr(c.par, n) or hasattr(c.par, n + 'r')])
+    if not hasattr(c.par, 'Spherelevel'):
+        sl = pg.appendFloat('Spherelevel', label='Sphere Edge Level (dB)')[0]
+        sl.normMin, sl.normMax, sl.default = -60, 0, -20
+        sl.val = -20
     if not hasattr(c.par, 'Trigcount'):
         ip = c.appendCustomPage('Internal')
         for n in ('Trigcount', 'Stopcount', 'Order'):

@@ -43,7 +43,8 @@ def onCook(scriptOp):
                                 float(p.Repeat), float(p.Lapseconds), int(bool(p.Constantspeed)),
                                 round(float(p.Colorr), 3), round(float(p.Colorg), 3),
                                 round(float(p.Colorb), 3), int(bool(p.Sphere)),
-                                float(p.Phase) if hasattr(p, 'Phase') else 0.0])
+                                float(p.Phase) if hasattr(p, 'Phase') else 0.0,
+                                float(p.Spherelevel) if hasattr(p, 'Spherelevel') else -20.0])
     else:
         scriptOp.appendRow(['obj', 'x', 'y', 'z'])
         for c in cs:
