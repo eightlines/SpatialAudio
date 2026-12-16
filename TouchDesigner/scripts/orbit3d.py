@@ -21,6 +21,13 @@ def _over():
     return b.par.Editorview.eval() == '3d' and bool(b.panel.inside)
 
 
+def _screen_h():
+    try:
+        return float(monitors.primary.height)
+    except Exception:
+        return 1080.0
+
+
 def start_orbit():
     """Begin an orbit from the current mouse position (also called by edit3d.py)."""
     m, b = parent.SoundEngine.op('input3d'), parent.SoundEngine
@@ -43,7 +50,8 @@ def onOffToOn(channel, sampleIndex, val, prev):
         b = parent.SoundEngine
         s3 = op('scene3d').module
         E, f, r, u, th, tv = s3.basis()
-        ST['pan'] = (float(b.panel.u), float(b.panel.v),
+        m = channel.owner
+        ST['pan'] = (float(m['tx']), float(m['ty']),
                      (float(b.par.Panx), float(b.par.Pany), float(b.par.Panz)),
                      r, u, s3.ortho_width() / s3.W)
     return
@@ -71,9 +79,12 @@ def onValueChange(channel, sampleIndex, val, prev):
         return
     if channel.name in ('tx', 'ty') and ST['pan'] is not None and m['mbutton'] > 0:
         s3 = op('scene3d').module
-        u0, v0, p0, r, up, mpp = ST['pan']
-        dx = (float(b.panel.u) - u0) * s3.W * mpp       # metres the mouse moved on screen
-        dy = (float(b.panel.v) - v0) * s3.H * mpp
+        x0, y0, p0, r, up, mpp = ST['pan']
+        # the panel's u/v don't update during a middle drag, so use the Mouse In CHOP: in
+        # 'aspect' units the screen is 2 units tall, so one unit is half the monitor height
+        px_per_unit = _screen_h() / 2.0
+        dx = (float(m['tx']) - x0) * px_per_unit * mpp    # metres the mouse moved on screen
+        dy = (float(m['ty']) - y0) * px_per_unit * mpp
         b.par.Panx = p0[0] - r[0] * dx - up[0] * dy     # the scene follows the mouse
         b.par.Pany = p0[1] - r[1] * dx - up[1] * dy
         b.par.Panz = p0[2] - r[2] * dx - up[2] * dy
