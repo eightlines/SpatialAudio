@@ -26,7 +26,8 @@ mouse area. The 3D view is a scene like the Unreal level, built
 from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
 (with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
 when louder), the red bird (it swells when it calls), lines from the bird to every speaker
-(brighter for the louder ones), and the listener with an arrow to the front.
+(brighter for the louder ones), and the listener with a 3D arrow to the front (SOPs `arrow_shaft` and `arrow_head` -> `null_arrow`,
+drawn by `geo_listener` at the listener position; edit those SOPs to restyle it).
 
 * **Right mouse drag**, or **left drag on empty background**, orbits round the centre of the room.
   In a snapped 1/2/3 view a left drag on empty background **pans** instead (the **Pan** offset on

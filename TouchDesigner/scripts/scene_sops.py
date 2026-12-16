@@ -67,13 +67,13 @@ def static(scriptOp, s3, m, Bp):
         F = D.copy()
         F[:, 2] = zf
         _loop(scriptOp, s3.td(F), (0.12, 0.30, 0.38, 1.0))
-    # listener: a cross, and an arrow to the front
+    # listener: a cross on the floor plane at its height
     L = m.listener()
     a = 400
     w = (1, 1, 1, 1)
     _line(scriptOp, s3.td([L - [a, 0, 0], L + [a, 0, 0]]), w)
     _line(scriptOp, s3.td([L - [0, 0, a], L + [0, 0, a]]), w)
-    _line(scriptOp, s3.td([L, L + [0, 900, 0], L + [-150, 700, 0], L + [0, 900, 0], L + [150, 700, 0]]), w)
+    # the arrow to the front is 3D geometry: arrow_shaft/arrow_head SOPs -> geo_listener
 
 
 def dynamic(scriptOp, s3, m, Bp):
