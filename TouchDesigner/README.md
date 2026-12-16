@@ -34,8 +34,14 @@ when louder), the red bird (it swells when it calls), lines from the bird to eve
 * The **View** page has the orbit angles and distance, **Reset View**, and **Perform View** to
   switch the Perform window between this 3D view and the 2D editor.
 
+**Labels** are Text POPs in the scene, each driven by a Specification DAT that a script
+(`scene_labels.py`) refills every frame, so every row is a text block placed by its object and
+turned to face the camera. Pick the font, bold, size and so on on each Text POP:
+`text_speakers` (number and name), `text_levels` (distance and dB) and `text_points` (P1, P2 ...).
+**Label Size** on the View page scales them all. The status lines at the top are still a 2D overlay.
+
 The scripts are `scene3d.py` (camera maths shared by the render, labels and picking),
-`scene_sops.py` (lines), `scene_inst.py` (instance tables), `scene_hud.py` (labels and status
+`scene_sops.py` (lines), `scene_inst.py` (instance tables), `scene_hud.py` (status
 text) and `edit3d.py` (left click and drag) and `orbit3d.py` (right drag and wheel, from the `mouse3d` Mouse In CHOP; Shift comes from the `keys3d` Keyboard In CHOP).
 
 ## The 2D editor
