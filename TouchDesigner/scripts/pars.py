@@ -24,6 +24,8 @@ def onPulse(par):
             c.openParameters()
     elif n == 'Removeobject':
         m.remove_object()
+    elif n == 'Undoremove':
+        m.restore_object()
     elif n == 'Addpoint':
         m.add_point()
     elif n == 'Removepoint':

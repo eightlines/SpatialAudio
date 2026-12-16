@@ -374,12 +374,74 @@ def add_object(kind, name=None, label=None, points=None):
     return c
 
 
-def remove_object():
+def _trash_dir():
+    import os
+    d = os.path.join(project.folder, 'Backup', 'removed_objects')   # git-ignored
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def remove_object(confirm=True):
+    """Remove the selected object, after a confirm box. It is saved as a .tox in
+    Backup/removed_objects first, so Ctrl+Z or Undo Remove Object brings it back."""
+    import os
+    import time
     c = selected_comp()
-    if c is not None:
-        c.destroy()
-        B().par.Selobject = 0
-        B().par.Selpoint = 0
+    if c is None:
+        return
+    label = c.par.Label.eval() or c.name
+    if confirm and ui.messageBox('Remove sound object',
+                                 'Remove "%s"?\n\nCtrl+Z or Undo Remove Object brings it back.' % label,
+                                 buttons=['Cancel', 'Remove']) != 1:
+        return
+    path = os.path.join(_trash_dir(), '%s_%s.tox' % (time.strftime('%Y%m%d_%H%M%S'), c.name)).replace('\\', '/')
+    info = {'name': c.name, 'path': path, 'x': c.nodeX, 'y': c.nodeY}
+    c.save(path)
+    ui.undo.startBlock('Remove sound object %s' % label)
+    ui.undo.addCallback(_undo_remove, info)
+    ui.undo.endBlock()
+    c.destroy()
+    B().par.Selobject = 0
+    B().par.Selpoint = 0
+
+
+def _undo_remove(isUndo, info):
+    import os
+    oc = objects_comp()
+    if isUndo:
+        if oc.op(info['name']) is not None:          # already brought back with Undo Remove Object
+            return
+        path = info['path']
+        if not os.path.exists(path):
+            path = path[:-4] + '.restored'
+        if os.path.exists(path):
+            restore_object(path, info.get('x', 0), info.get('y', 0))
+    elif oc.op(info['name']) is not None:            # redo: remove it again
+        oc.op(info['name']).destroy()
+
+
+def restore_object(path=None, x=0, y=0):
+    """Load a removed object back (the latest one in Backup/removed_objects if no path)."""
+    import os
+    import glob
+    if path is None:
+        files = sorted(glob.glob(os.path.join(_trash_dir(), '*.tox')))
+        if not files:
+            return None
+        path = files[-1]
+    oc = objects_comp()
+    tmp = None
+    if not path.endswith('.tox'):                  # loadTox wants a .tox name
+        tmp = path + '.tox'
+        os.replace(path, tmp)
+        path = tmp
+    c = oc.loadTox(path)
+    c.nodeX, c.nodeY = x, y
+    names = [o.name for o in object_comps()]
+    B().par.Selobject = names.index(c.name) + 1 if c.name in names else 0
+    if path.endswith('.tox') and os.path.exists(path):
+        os.replace(path, path[:-4] + '.restored')          # so the next undo takes the one before
+    return c
 
 
 def selected_label():

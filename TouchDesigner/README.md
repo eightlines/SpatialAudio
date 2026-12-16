@@ -102,7 +102,9 @@ carries into the engine.
 
 The **Objects** page on SoundEngine has **Add Spline (circle)**, **Add Line (2 points)** and
 **Add Static Object**, the selected object (also picked by clicking one of its points or the
-static object itself), **Trigger** / **Stop** / **Open Parameters** / **Remove** for it, and the
+static object itself), **Trigger** / **Stop** / **Open Parameters** / **Remove** for it (Remove
+asks first and saves the object to `Backup/removed_objects`; **Ctrl+Z** or **Undo Remove Object**
+brings it back), and the
 selected point's position, **Add Point After Selected**, **Remove Selected Point** and
 **Drag Snap**. **Open Selected Object Parameters** opens the object's own parameters (Audio
 CHOP, Gain, Mode ...). Points are drawn in the complementary colour of their curve; the selected
