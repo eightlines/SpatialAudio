@@ -22,6 +22,10 @@ def onPulse(par):
         m.remove_point()
     elif n == 'Resetpath':
         m.reset_path()
+    elif n == 'Resetview':
+        b = parent.Bird
+        for k in ('Orbitaz', 'Orbitel', 'Orbitdist', 'Orbittarget'):
+            getattr(b.par, k).val = getattr(b.par, k).default
     elif n == 'Restart':
         te = op('audio_te')            # main project: forward to the TouchEngine audio process
         if te is not None and hasattr(te.par, 'Restart'):
@@ -44,6 +48,10 @@ def onValueChange(par, prev):
         m.write_speaker_from_pars()
     elif n.startswith('Ptpos'):
         m.write_point_from_pars()
+    elif n == 'Editorview':
+        p = op('/perform')
+        if p is not None:
+            p.par.winop = parent.Bird.op('viewer3d' if par.eval() == '3d' else 'editor')
     return
 
 

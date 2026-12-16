@@ -18,10 +18,28 @@ which the editor draws. The audio device outputs live inside the tox. Its DATs l
 `scripts/*.py` when it starts, so after editing `audio_engine.py` or `spatial.py` pulse
 **Initialize** on `audio_te`.
 
-## The editor
+## The 3D view
 
-Open `/project1/Bird/editor` in a viewer (it is also the Perform window). It has three views
-and an info panel:
+`/project1/Bird/viewer3d` is the Perform window. It is a 3D scene like the Unreal level, built
+from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
+(with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
+when louder), the red bird (it swells when it calls), lines from the bird to every speaker
+(brighter for the louder ones), and the listener with an arrow to the front.
+
+* **Right mouse drag** orbits round the centre of the room. **Wheel** zooms.
+* **Left click** selects a path point or speaker. **Left drag** moves it across the horizontal
+  plane at its height. **Shift + left drag** moves it up or down. Moves snap to **Drag Snap**.
+* The **View** page has the orbit angles and distance, **Reset View**, and **Perform View** to
+  switch the Perform window between this 3D view and the 2D editor.
+
+The scripts are `scene3d.py` (camera maths shared by the render, labels and picking),
+`scene_sops.py` (lines), `scene_inst.py` (instance tables), `scene_hud.py` (labels and status
+text) and `edit3d.py` (mouse).
+
+## The 2D editor
+
+`/project1/Bird/editor` has three views and an info panel (set **Perform View** to 2D to
+use it in Perform):
 
 * **Plan**: from above, with x to the right and y to the front.
 * **Front**: x across, z up.
@@ -44,7 +62,7 @@ floor, distance to the listener, and distance to every other speaker.
 | Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, minus **Corner Inset**. **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
 | Speakers | **New Speaker Type** (full range or subwoofer), then **Add Speaker**. For the selected speaker you can set the name, the type and the position in mm, or **Remove Selected Speaker**. |
 | Path | **Lap (s)** sets the time for one trip round the spline. **Constant Speed** is off by default, which matches Unreal: every segment between two points takes the same time, so the bird is faster where the points are far apart. The default path is the Unreal spline's 20 points, and it matches the Unreal path exactly. You can set the selected point's position, add a point after it, remove it, or use **Reset to Unreal Loop**. **Drag Snap** and the view zoom are here too. |
-| Audio | **Play** and **Restart Lap**, the call interval and WAV, the speed of sound, the full-level distance (1 m), air absorption, output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
+| Audio | **Play**, **Mute** (silences every output while the bird keeps flying) and **Restart Lap**, the call interval and WAV, the speed of sound, the full-level distance (1 m), air absorption, output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
 
 ## The audio model
 
