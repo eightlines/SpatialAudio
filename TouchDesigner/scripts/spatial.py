@@ -22,11 +22,13 @@ SYNC = {'busy': False}
 CORNER_NAMES = ['FL_floor', 'FR_floor', 'BR_floor', 'BL_floor',
                 'FL_ceiling', 'FR_ceiling', 'BR_ceiling', 'BL_ceiling']
 
-# the Unreal loop (radius 11 m, +-3.8 m, warped), sampled at 10 points, in room mm
+# the Unreal BP_BirdPath spline: its 20 points (radius 11 m, +-3.8 m, warped), in room mm
 DEFAULT_PATH = [
-    (0, 11000, 2726), (7572, 10423, 3360), (9355, 3040, -649), (9355, -3040, -3761),
-    (7572, -10423, -1676), (0, -11000, 2726), (-5359, -7376, 3360), (-11568, -3759, -649),
-    (-11568, 3759, -3761), (-5359, 7376, -1676),
+    (0, 11000, 2726), (3894, 11985, 3761), (7572, 10423, 3360), (9394, 6825, 1676),
+    (9355, 3040, -649), (9020, 0, -2726), (9355, -3040, -3761), (9394, -6825, -3360),
+    (7572, -10423, -1676), (3894, -11985, 649), (0, -11000, 2726), (-2904, -8938, 3761),
+    (-5359, -7376, 3360), (-8404, -6106, 1676), (-11568, -3759, -649), (-12980, 0, -2726),
+    (-11568, 3759, -3761), (-8404, 6106, -3360), (-5359, 7376, -1676), (-2904, 8938, 649),
 ]
 
 
@@ -92,20 +94,29 @@ _cache = {'key': None}
 
 
 def path_table(M=4096):
-    """Arc-length table of the closed spline: M positions evenly spaced along its length."""
+    """Positions over one lap, evenly spaced in time.
+
+    Default (like Unreal's BP_BirdPath, which moves by spline input key): every segment
+    between two points takes the same time, so the bird speeds up where the points are
+    far apart and slows down where they are close. With Constant Speed on, the table is
+    evenly spaced along the spline's length instead."""
     P = points()
-    key = P.tobytes()
+    const = bool(B().par.Constantspeed)
+    key = (P.tobytes(), const)
     if _cache['key'] != key:
         if len(P) == 0:
             P = np.zeros((1, 3))
-        D = catmull_closed(P, 48)
-        loop = np.vstack([D, D[:1]])
-        seg = np.linalg.norm(np.diff(loop, axis=0), axis=1)
-        s = np.concatenate([[0.0], np.cumsum(seg)])
-        L = s[-1] if s[-1] > 0 else 1.0
-        su = np.linspace(0.0, L, M, endpoint=False)
-        T = np.stack([np.interp(su, s, loop[:, k]) for k in range(3)], axis=1)
-        _cache.update(key=key, table=T, dense=D, length=L)
+        D = catmull_closed(P, 64)
+        if const:
+            loop = np.vstack([D, D[:1]])
+            seg = np.linalg.norm(np.diff(loop, axis=0), axis=1)
+            s = np.concatenate([[0.0], np.cumsum(seg)])
+            L = s[-1] if s[-1] > 0 else 1.0
+            su = np.linspace(0.0, L, M, endpoint=False)
+            T = np.stack([np.interp(su, s, loop[:, k]) for k in range(3)], axis=1)
+        else:
+            T = D
+        _cache.update(key=key, table=T, dense=D)
     return _cache
 
 

@@ -34,7 +34,7 @@ floor, distance to the listener, and distance to every other speaker.
 | --- | --- |
 | Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, minus **Corner Inset**. **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
 | Speakers | **New Speaker Type** (full range or subwoofer), then **Add Speaker**. For the selected speaker you can set the name, the type and the position in mm, or **Remove Selected Speaker**. |
-| Path | **Lap (s)** sets the time for one trip round the spline. You can set the selected point's position, add a point after it, remove it, or use **Reset to Unreal Loop**. **Drag Snap** and the view zoom are here too. |
+| Path | **Lap (s)** sets the time for one trip round the spline. **Constant Speed** is off by default, which matches Unreal: every segment between two points takes the same time, so the bird is faster where the points are far apart. The default path is the Unreal spline's 20 points, and it matches the Unreal path exactly. You can set the selected point's position, add a point after it, remove it, or use **Reset to Unreal Loop**. **Drag Snap** and the view zoom are here too. |
 | Audio | **Play** and **Restart Lap**, the call interval and WAV, the speed of sound, the full-level distance (1 m), air absorption, output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
 
 ## The audio model
