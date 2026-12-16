@@ -28,7 +28,10 @@ from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid
 when louder), the red bird (it swells when it calls), lines from the bird to every speaker
 (brighter for the louder ones), and the listener with an arrow to the front.
 
-* **Right mouse drag**, or **left drag on empty background**, orbits round the centre of the room. **Wheel** zooms.
+* **Right mouse drag**, or **left drag on empty background**, orbits round the centre of the room.
+  In a snapped 1/2/3 view a left drag on empty background **pans** instead (the **Pan** offset on
+  the View page); a right drag goes back to orbiting round the room centre, and from then on
+  left drag orbits too. **Wheel** zooms.
   Keys **1 / 2 / 3** snap to the Top, Front (from behind the listener) and Left views; the
   view name shows bottom left (`text_viewname`) until you orbit away.
   Keys **O / P** switch to an orthographic (flat, true to scale) or perspective camera

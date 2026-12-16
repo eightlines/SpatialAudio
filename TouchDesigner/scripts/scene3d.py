@@ -38,8 +38,10 @@ def room(q):
 # ---------------------------------------------------------------- camera
 
 def target():
+    """Orbit centre in TD metres: the room centre at Orbit Target Height, plus the pan offset
+    (Pan, set by a left drag on empty background in a 1/2/3 view)."""
     b = B()
-    return np.array([0.0, float(b.par.Orbittarget), 0.0])
+    return np.array([float(b.par.Panx), float(b.par.Orbittarget) + float(b.par.Pany), float(b.par.Panz)])
 
 
 ORTHO_EYE = 300.0   # m: in ortho the camera sits far back so nothing is behind it

@@ -24,7 +24,7 @@ def onPulse(par):
         m.reset_path()
     elif n == 'Resetview':
         b = parent.SoundEngine
-        for k in ('Orbitaz', 'Orbitel', 'Orbitdist', 'Orbittarget'):
+        for k in ('Orbitaz', 'Orbitel', 'Orbitdist', 'Orbittarget', 'Panx', 'Pany', 'Panz'):
             getattr(b.par, k).val = getattr(b.par, k).default
     elif n == 'Restart':
         te = op('audio_te')            # main project: forward to the TouchEngine audio process

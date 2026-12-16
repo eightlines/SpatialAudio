@@ -23,6 +23,7 @@ def _over():
 def start_orbit():
     """Begin an orbit from the current mouse position (also called by edit3d.py)."""
     m, b = parent.SoundEngine.op('input3d'), parent.SoundEngine
+    b.par.Panx = b.par.Pany = b.par.Panz = 0.0     # orbiting is always round the room centre
     ST['orbit'] = (float(m['tx']), float(m['ty']), float(b.par.Orbitaz), float(b.par.Orbitel))
 
 

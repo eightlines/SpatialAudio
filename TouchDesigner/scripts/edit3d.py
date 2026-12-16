@@ -5,7 +5,8 @@ With Perform View set to 2D these callbacks pass the events on to edit_panel.py.
 
 (Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
 Left click        select a path point or speaker (nearest on screen); on empty
-                  background a left drag orbits the view, like right drag
+                  background a left drag orbits the view, like right drag, or pans
+                  it in a snapped 1/2/3 view (right drag returns to orbiting)
 Left drag         move it across the horizontal plane at its height (in a level view
                   such as Front or Left: across and up/down in the view plane)
 Shift + left drag move it up or down
@@ -14,7 +15,7 @@ Speakers only move while Lock Speakers + Room is off. Moves snap to Drag Snap (m
 import numpy as np
 
 PICK_PX = 18
-ST = {'item': None}
+ST = {'item': None, 'pan': None}
 
 
 def _shift():
@@ -65,8 +66,16 @@ def onOffToOn(panelValue):
         px, py = _px(panel)
         item = _pick(px, py)
         ST['item'] = item
-        if item is None:                  # empty background: left drag orbits the view
-            op('orbit3d').module.start_orbit()
+        if item is None:
+            # empty background: in a snapped 1/2/3 view a left drag pans, otherwise it orbits
+            if op('scene3d').module.view_name():
+                s3 = op('scene3d').module
+                E, f, r, u, th, tv = s3.basis()
+                ST['pan'] = (float(panel.panel.u), float(panel.panel.v),
+                             np.array([float(Bp.par.Panx), float(Bp.par.Pany), float(Bp.par.Panz)]),
+                             r, u, s3.ortho_width() / s3.W)
+            else:
+                op('orbit3d').module.start_orbit()
             return
         kind, row = item
         if kind == 'spk':
@@ -83,6 +92,7 @@ def onOnToOff(panelValue):
         return op('edit_panel').module.onOnToOff(panelValue)
     if panelValue.name == 'lselect':
         ST['item'] = None
+        ST['pan'] = None
     return
 
 
@@ -93,6 +103,14 @@ def onValueChange(panelValue, prev):
     panel = panelValue.owner
     name = panelValue.name
     if name not in ('u', 'v'):
+        return
+    if ST['pan'] is not None and panel.panel.lselect:
+        s3 = op('scene3d').module
+        u0, v0, p0, r, up, mpp = ST['pan']
+        dx = (float(panel.panel.u) - u0) * s3.W * mpp       # metres the mouse moved on screen
+        dy = (float(panel.panel.v) - v0) * s3.H * mpp
+        p = p0 - r * dx - up * dy                           # the scene follows the mouse
+        Bp.par.Panx, Bp.par.Pany, Bp.par.Panz = float(p[0]), float(p[1]), float(p[2])
         return
     if ST['item'] is not None and panel.panel.lselect:
         drag(panel)
