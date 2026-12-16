@@ -3,7 +3,8 @@
 Container panels don't report the right button or the wheel reliably, so these come from
 the Mouse In CHOP instead, and only act while the mouse is over the SoundEngine panel in 3D view.
 Right drag orbits round the room centre, the wheel zooms.
-Keys 1 / 2 / 3 (from the keys3d Keyboard In CHOP) snap to Top / Front / Left views.
+Keys 1 / 2 / 3 (from the keys3d Keyboard In CHOP) snap to Top / Front / Left views,
+O / P switch the camera to orthographic / perspective.
 """
 
 # (azimuth, elevation): Front looks from behind the listener to the front wall,
@@ -22,6 +23,9 @@ def onOffToOn(channel, sampleIndex, val, prev):
     if channel.name in VIEWS and _over():
         b = parent.SoundEngine
         b.par.Orbitaz, b.par.Orbitel = VIEWS[channel.name]
+        return
+    if channel.name in ('ko', 'kp') and _over():
+        parent.SoundEngine.par.Projection = 'ortho' if channel.name == 'ko' else 'perspective'
         return
     if channel.name == 'rbutton' and _over():
         m, b = channel.owner, parent.SoundEngine

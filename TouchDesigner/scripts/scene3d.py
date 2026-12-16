@@ -42,11 +42,23 @@ def target():
     return np.array([0.0, float(b.par.Orbittarget), 0.0])
 
 
+ORTHO_EYE = 300.0   # m: in ortho the camera sits far back so nothing is behind it
+
+
+def ortho():
+    return B().par.Projection.eval() == 'ortho'
+
+
+def ortho_width():
+    """Ortho view width (m) that frames the target like the perspective view at Orbit Distance."""
+    return 2.0 * float(B().par.Orbitdist) * math.tan(math.radians(float(B().op('cam3d').par.fov)) / 2)
+
+
 def eye():
     b = B()
     az = math.radians(float(b.par.Orbitaz))
     el = math.radians(float(b.par.Orbitel))
-    d = float(b.par.Orbitdist)
+    d = ORTHO_EYE if ortho() else float(b.par.Orbitdist)
     # az 0 = behind the listener (on +Z) looking to the front (-Z); positive az turns right
     return target() + d * np.array([math.cos(el) * math.sin(az), math.sin(el), math.cos(el) * math.cos(az)])
 
@@ -69,6 +81,11 @@ def project(pts):
     E, f, r, u, th, tv = basis()
     d = np.asarray(pts, dtype=np.float64).reshape(-1, 3) - E
     z = d @ f
+    if ortho():
+        hw = ortho_width() / 2
+        nx = (d @ r) / hw
+        ny = (d @ u) / (hw * H / W)
+        return (nx + 1) / 2 * W, (1 - ny) / 2 * H, z
     zs = np.where(np.abs(z) < 1e-6, 1e-6, z)
     nx = (d @ r) / (zs * th)
     ny = (d @ u) / (zs * tv)
@@ -79,6 +96,9 @@ def ray(px, py):
     E, f, r, u, th, tv = basis()
     nx = px / W * 2 - 1
     ny = 1 - py / H * 2
+    if ortho():
+        hw = ortho_width() / 2
+        return E + nx * hw * r + ny * hw * H / W * u, f
     d = f + nx * th * r + ny * tv * u
     return E, d / np.linalg.norm(d)
 
@@ -123,7 +143,7 @@ def hud():
             p = P[j - 1]
             lines.append('Path point P%d: x %d  y %d  z %d mm' % (j, p[0], p[1], p[2]))
     lines.append('Left drag: move point/speaker on its floor plane  |  Shift + left drag: move up/down  |  '
-                 'Right drag: orbit  |  Wheel: zoom')
+                 'Right drag: orbit  |  Wheel: zoom  |  1/2/3: Top/Front/Left  |  O/P: ortho/perspective')
     return '\n'.join(lines)
 
 

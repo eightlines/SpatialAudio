@@ -5,7 +5,8 @@ With Perform View set to 2D these callbacks pass the events on to edit_panel.py.
 
 (Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
 Left click        select a path point or speaker (nearest on screen)
-Left drag         move it across the horizontal plane at its height
+Left drag         move it across the horizontal plane at its height (in a level view
+                  such as Front or Left: across and up/down in the view plane)
 Shift + left drag move it up or down
 Speakers only move while Lock Speakers + Room is off. Moves snap to Drag Snap (mm).
 """
@@ -107,8 +108,18 @@ def drag(panel):
     pos = np.array([float(table[row, c].val) for c in ('x', 'y', 'z')])
     q = s3.td(pos)
     px, py = _px(panel)
-    if _shift():
-        E, f, r, u, th, tv = s3.basis()
+    E, f, r, u, th, tv = s3.basis()
+    snap = max(float(Bp.par.Snap), 1.0)
+    side_on = abs(f[1]) < 0.3      # looking (nearly) level, e.g. the Front and Left views
+    if side_on and not _shift():
+        # drag in the view plane: across and up/down; the depth axis keeps its value
+        hit = s3.hit_plane(px, py, q, f)
+        if hit is None:
+            return
+        new = np.round(s3.room(hit) / snap) * snap
+        depth = 1 if abs(f[2]) >= abs(f[0]) else 0    # room y (TD z) or room x is the depth axis
+        new[depth] = pos[depth]
+    elif _shift():
         n = np.array([f[0], 0.0, f[2]])
         if np.linalg.norm(n) < 1e-6:
             return
@@ -116,19 +127,13 @@ def drag(panel):
         if hit is None:
             return
         new = pos.copy()
-        new[2] = s3.room(hit)[2]
+        new[2] = np.round(s3.room(hit)[2] / snap) * snap   # only height moves and snaps
     else:
         hit = s3.hit_plane(px, py, q, np.array([0.0, 1.0, 0.0]))
         if hit is None:
             return
-        new = s3.room(hit)
-        new[2] = pos[2]
-    snap = max(float(Bp.par.Snap), 1.0)
-    new = np.round(new / snap) * snap
-    if _shift():                   # only the dragged axes snap; the others keep their value
-        new[:2] = pos[:2]
-    else:
-        new[2] = pos[2]
+        new = np.round(s3.room(hit) / snap) * snap
+        new[2] = pos[2]                                    # height keeps its value
     m.move_item(kind, row, list(new))
 
 
