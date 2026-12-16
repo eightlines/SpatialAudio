@@ -6,8 +6,10 @@ font, size and colour on its Text TOP:
     labels_speakers -> text_speakers   speaker number and name
     labels_levels   -> text_levels     distance to the bird (m) and level (dB)
     labels_points   -> text_points     path point numbers (P1, P2 ...)
+    labels_views    -> text_viewname   TOP / FRONT / LEFT / PERSPECTIVE in each pane's corner
 
-Every row is one text block: x, y in pixels from the bottom left of the 1800 x 1000 view,
+Every row is one text block: x, y in pixels from the bottom left of the 1800 x 1000 view
+(in 4-up every pane gets its own rows, dropped where they fall outside the pane),
 placed beside its object with the same camera maths as the render (scene3d.project).
 The Text TOPs draw on the GPU and are composited over the render. (Text POPs and Geo Text
 COMPs were tried: the POPs cost ~15-20 ms each per change, and Geo Text COMP turns every
@@ -35,13 +37,22 @@ def onCook(scriptOp):
     scriptOp.appendRow(COLS)
     name = scriptOp.name
 
+    vs = s3.views()
+    if name == 'labels_views':                          # pane names, bottom left of each pane
+        for t, x, y in s3.pane_names():
+            scriptOp.appendRow([t, x, y])
+        return
+
     def rows(P, texts, dx, dy):
         if not len(P):
             return
-        x, y, z = s3.project(s3.td(np.asarray(P)))
-        for k, t in enumerate(texts):
-            if z[k] > 0:
-                scriptOp.appendRow([t, round(float(x[k]) + dx, 1), round(H - float(y[k]) + dy, 1)])
+        Q = s3.td(np.asarray(P))
+        for v in vs:                                    # one set of labels per pane (4-up)
+            x, y, z = s3.project(Q, v)
+            ok = s3.inside(x, y, v)
+            for k, t in enumerate(texts):
+                if z[k] > 0 and ok[k]:
+                    scriptOp.appendRow([t, round(float(x[k]) + dx, 1), round(H - float(y[k]) + dy, 1)])
 
     if name in ('labels_speakers', 'labels_levels'):
         spk = m.speakers()

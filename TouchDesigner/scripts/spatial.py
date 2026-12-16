@@ -137,47 +137,6 @@ def bird_at(t, lap):
     return T[i0] * (1 - fr) + T[(i0 + 1) % M] * fr
 
 
-# ---------------------------------------------------------------- editor views
-
-W, H = 1800, 1000
-
-
-def views():
-    b = B()
-    E = max(float(b.par.Viewextent), 1000.0)
-    Ez = max(float(b.par.Roomh) / 2 * 1.3, 1000.0)
-    s_plan = (500 - 40) / E
-    s_el = min((400 - 30) / E, (165 - 28) / Ez)
-    return [
-        dict(name='plan', title='PLAN  (from above: x right, y front)', rect=(0, 0, 1000, 1000),
-             ax=(0, 1), s=s_plan, c=(500, 500)),
-        dict(name='front', title='FRONT  (from behind the listener: x right, z up)', rect=(1000, 0, 800, 330),
-             ax=(0, 2), s=s_el, c=(400, 175)),
-        dict(name='side', title='SIDE  (from the right: y front, z up)', rect=(1000, 330, 800, 330),
-             ax=(1, 2), s=s_el, c=(400, 175)),
-    ]
-
-
-def to_px(v, p):
-    """World point(s) -> local pixel coords of view v (y down)."""
-    p = np.asarray(p, dtype=np.float64)
-    x = v['c'][0] + v['s'] * p[..., v['ax'][0]]
-    y = v['c'][1] - v['s'] * p[..., v['ax'][1]]
-    return x, y
-
-
-def from_px(v, lx, ly):
-    return (lx - v['c'][0]) / v['s'], (v['c'][1] - ly) / v['s']
-
-
-def view_at(px, py):
-    for v in views():
-        x0, y0, w, h = v['rect']
-        if x0 <= px < x0 + w and y0 <= py < y0 + h:
-            return v, px - x0, py - y0
-    return None, 0, 0
-
-
 # ---------------------------------------------------------------- edits
 
 def locked():

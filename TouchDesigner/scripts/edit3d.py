@@ -1,12 +1,12 @@
 """Panel Execute callbacks on the SoundEngine container itself (3D view).
 
 The SoundEngine container shows the view as its background (out1) and is the mouse area.
-With Perform View set to 2D these callbacks pass the events on to edit_panel.py.
+In Perform View 4-up, a click works in the pane it lands in, with that pane's camera.
 
 (Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
 Left click        select a path point or speaker (nearest on screen); on empty
                   background a left drag orbits the view, like right drag, or pans
-                  it in a snapped 1/2/3 view (right drag returns to orbiting)
+                  it in a Top/Front/Left view or pane (right drag returns to orbiting)
 Left drag         move it across the horizontal plane at its height (in a level view
                   such as Front or Left: across and up/down in the view plane)
 Shift + left drag move it up or down
@@ -15,7 +15,7 @@ Speakers only move while Lock Speakers + Room is off. Moves snap to Drag Snap (m
 import numpy as np
 
 PICK_PX = 18
-ST = {'item': None, 'pan': None}
+ST = {'item': None, 'pan': None, 'view': None}
 
 
 def _shift():
@@ -28,20 +28,20 @@ def _px(panel):
     return float(panel.panel.u) * s3.W, (1.0 - float(panel.panel.v)) * s3.H
 
 
-def _pick(px, py):
+def _pick(px, py, v=None):
     s3 = op('scene3d').module
     m = op('spatial').module
     hits = []
     spk = m.speakers()
     if spk:
-        x, y, z = s3.project(s3.td(np.array([s['pos'] for s in spk])))
+        x, y, z = s3.project(s3.td(np.array([s['pos'] for s in spk])), v)
         for k, s in enumerate(spk):
             d = float(np.hypot(x[k] - px, y[k] - py))
             if z[k] > 0 and d < PICK_PX:
                 hits.append((d, z[k], ('spk', s['row'])))
     P = m.points()
     if len(P):
-        x, y, z = s3.project(s3.td(P))
+        x, y, z = s3.project(s3.td(P), v)
         for k in range(len(P)):
             d = float(np.hypot(x[k] - px, y[k] - py))
             if z[k] > 0 and d < PICK_PX:
@@ -52,28 +52,24 @@ def _pick(px, py):
     return hits[0][2]
 
 
-def _2d():
-    return parent.SoundEngine.par.Editorview.eval() == '2d'
-
-
 def onOffToOn(panelValue):
-    if _2d():
-        return op('edit_panel').module.onOffToOn(panelValue)
     Bp = parent.SoundEngine
     panel = panelValue.owner
     name = panelValue.name
     if name == 'lselect':
+        s3 = op('scene3d').module
         px, py = _px(panel)
-        item = _pick(px, py)
+        v = s3.view_at(px, py)
+        ST['view'] = v
+        item = _pick(px, py, v)
         ST['item'] = item
         if item is None:
-            # empty background: in a snapped 1/2/3 view a left drag pans, otherwise it orbits
-            if op('scene3d').module.view_name():
-                s3 = op('scene3d').module
-                E, f, r, u, th, tv = s3.basis()
+            # empty background: in a Top/Front/Left view or pane a left drag pans, else it orbits
+            if v['name']:
+                E, f, r, u, th, tv = s3.basis(v)
                 ST['pan'] = (float(panel.panel.u), float(panel.panel.v),
                              np.array([float(Bp.par.Panx), float(Bp.par.Pany), float(Bp.par.Panz)]),
-                             r, u, s3.ortho_width() / s3.W)
+                             r, u, s3.m_per_px(v))
             else:
                 op('orbit3d').module.start_orbit()
             return
@@ -88,8 +84,6 @@ def onOffToOn(panelValue):
 
 
 def onOnToOff(panelValue):
-    if _2d():
-        return op('edit_panel').module.onOnToOff(panelValue)
     if panelValue.name == 'lselect':
         ST['item'] = None
         ST['pan'] = None
@@ -97,8 +91,6 @@ def onOnToOff(panelValue):
 
 
 def onValueChange(panelValue, prev):
-    if _2d():
-        return op('edit_panel').module.onValueChange(panelValue, prev)
     Bp = parent.SoundEngine
     panel = panelValue.owner
     name = panelValue.name
@@ -128,12 +120,13 @@ def drag(panel):
     pos = np.array([float(table[row, c].val) for c in ('x', 'y', 'z')])
     q = s3.td(pos)
     px, py = _px(panel)
-    E, f, r, u, th, tv = s3.basis()
+    v = ST['view']
+    E, f, r, u, th, tv = s3.basis(v)
     snap = max(float(Bp.par.Snap), 1.0)
     side_on = abs(f[1]) < 0.3      # looking (nearly) level, e.g. the Front and Left views
     if side_on and not _shift():
         # drag in the view plane: across and up/down; the depth axis keeps its value
-        hit = s3.hit_plane(px, py, q, f)
+        hit = s3.hit_plane(px, py, q, f, v)
         if hit is None:
             return
         new = np.round(s3.room(hit) / snap) * snap
@@ -143,13 +136,13 @@ def drag(panel):
         n = np.array([f[0], 0.0, f[2]])
         if np.linalg.norm(n) < 1e-6:
             return
-        hit = s3.hit_plane(px, py, q, n / np.linalg.norm(n))
+        hit = s3.hit_plane(px, py, q, n / np.linalg.norm(n), v)
         if hit is None:
             return
         new = pos.copy()
         new[2] = np.round(s3.room(hit)[2] / snap) * snap   # only height moves and snaps
     else:
-        hit = s3.hit_plane(px, py, q, np.array([0.0, 1.0, 0.0]))
+        hit = s3.hit_plane(px, py, q, np.array([0.0, 1.0, 0.0]), v)
         if hit is None:
             return
         new = np.round(s3.room(hit) / snap) * snap

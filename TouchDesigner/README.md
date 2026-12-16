@@ -21,7 +21,7 @@ which the editor draws. The audio device outputs live inside the tox. Its DATs l
 ## The 3D view
 
 `/project1/SoundEngine` is a Container COMP and the Perform window. Its background is `out1`,
-which shows the 3D view (or the 2D editor, see **Perform View**), and the container itself is the
+which shows the 3D view (single or 4-up, see **Perform View**), and the container itself is the
 mouse area. The 3D view is a scene like the Unreal level, built
 from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
 (with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
@@ -42,8 +42,8 @@ drawn by `geo_listener` at the listener position; edit those SOPs to restyle it)
   the item across and up/down in the view plane.
 * **Left click** selects a path point or speaker. **Left drag** moves it across the horizontal
   plane at its height. **Shift + left drag** moves it up or down. Moves snap to **Drag Snap**.
-* The **View** page has the orbit angles and distance, **Reset View**, and **Perform View** to
-  switch the Perform window between this 3D view and the 2D editor.
+* The **View** page has the orbit angles and distance, **Projection**, **Pan**, **Reset View**,
+  and **Perform View**: **Single View** or **4-Up**.
 
 **Labels and status text** are Text TOPs composited over the render, so each has its own
 font, size and colour: `text_speakers` (number and name), `text_levels` (distance and dB),
@@ -55,43 +55,39 @@ The scripts are `scene3d.py` (camera maths shared by the render, labels and pick
 `scene_sops.py` (lines), `scene_inst.py` (instance tables), `scene_labels.py` (label
 positions) and `edit3d.py` (left click and drag) and `orbit3d.py` (right drag and wheel, from the `mouse3d` Mouse In CHOP; Shift comes from the `keys3d` Keyboard In CHOP).
 
-## The 2D editor
+## 4-Up view
 
-With **Perform View** set to 2D, `switch_view` sends the 2D editor (`null_view`) to `out1`
-instead, and the mouse goes to `edit_panel.py`. It has three views and an info panel:
+With **Perform View** set to **4-Up**, `switch_render` swaps the single render for
+`layout_quad`: Top (top left), the orbit camera (top right), Front (bottom left) and Left
+(bottom right). The fixed panes are orthographic cameras (`cam_top`, `cam_front`, `cam_left`
+rendered by `render_top`, `render_front`, `render_left`) looking at the same geometry COMPs.
+All four share the zoom (wheel) and the pan (middle drag, or left drag on empty background in
+a Top/Front/Left pane); right drag, keys 1/2/3 and O/P act on the orbit pane. The labels are
+the same Text TOPs, with one set of rows per pane, and each pane's name is in its bottom-left
+corner. Click and drag work in any pane, using that pane's camera: in Top an item moves across
+the floor plane, in Front and Left across and up/down.
 
-* **Plan**: from above, with x to the right and y to the front.
-* **Front**: x across, z up.
-* **Side**: y across, z up.
-
-Click a white path point or an orange speaker to select it, then drag it. Dragging in the plan
-moves x and y, in the front view x and z, and in the side view y and z. Moves snap to
-**Drag Snap** (50 mm by default). A floor speaker and the ceiling speaker above it sit on the
-same spot in the plan, so click again to select the other one.
-
-The info panel shows the lap, the time to the next call, the selected item measured from the
-walls and floor, and a speaker-to-speaker distance matrix in mm. The `spacing_mm` DAT has the
-same numbers as a table: distance from the left wall, from the back wall, height above the
-floor, distance to the listener, and distance to every other speaker.
+The `spacing_mm` DAT has the speaker measurements as a table: distance from the left wall,
+from the back wall, height above the floor, distance to the listener, and distance to every
+other speaker.
 
 ## Parameters on `/project1/SoundEngine`
 
 | Page | What it does |
 | --- | --- |
-| Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, minus **Corner Inset**. **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
+| Room | Room width, depth and height in mm, to match the real room. **Speakers to Corners** moves the first 8 full-range speakers to the corners, **Corner Inset** mm in from the walls (any other speakers stay put). **Lock Speakers + Room** stops speaker and room edits once the room is set up. **Listener** sets the listener position. |
 | Speakers | **New Speaker Type** (full range or subwoofer), then **Add Speaker**. For the selected speaker you can set the name, the type and the position in mm, or **Remove Selected Speaker**. |
-| Path | **Lap (s)** sets the time for one trip round the spline. **Constant Speed** is off by default, which matches Unreal: every segment between two points takes the same time, so the bird is faster where the points are far apart. The default path is the Unreal spline's 20 points, and it matches the Unreal path exactly. You can set the selected point's position, add a point after it, remove it, or use **Reset to Original Loop**. **Drag Snap** and the view zoom are here too. |
-| Audio | **Play**, **Mute** (silences every output while the bird keeps flying) and **Restart Lap**, the call interval and WAV, the speed of sound, the full-level distance (1 m), air absorption, output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
+| Path | **Lap (s)** sets the time for one trip round the spline. **Constant Speed** is off by default, which matches the original keyframe timing: every segment between two points takes the same time, so the bird is faster where the points are far apart. The default path is the Unreal spline's 20 points, and it matches the Unreal path exactly. You can set the selected point's position, add a point after it, remove it, or use **Reset to Original Loop**. **Drag Snap** is here too. |
+| Audio | **Play**, **Mute** (silences every output while the bird keeps flying) and **Restart Lap**, the call interval and WAV, the full-level distance (1 m), output gain, the sub crossover, the speaker device output, and the headphone source (centre binaural, solo speaker or off). |
 
 ## The audio model
 
 This is the same model as `Tools/spatial_audio/render_mics.py`, run live. For each speaker the
 engine computes the following:
 
-* **Propagation delay:** it works out when the sound heard now left the bird, so Doppler shift
-  follows from the delay.
+* **Propagation delay:** it works out when the sound heard now left the bird (speed of sound
+  fixed at 343 m/s), so Doppler shift follows from the delay.
 * **Inverse-distance gain:** the gain is min(1, 1 m / d).
-* **Air absorption:** a one-pole low-pass that falls from 20 kHz at 2 m to 5 kHz at 20 m.
 
 **Subwoofers** play a low-passed sum of the full-range feeds, because low frequencies are not
 directional. A bird call has almost nothing below 120 Hz, so a sub adds little here, but it is

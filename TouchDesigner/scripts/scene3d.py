@@ -6,7 +6,7 @@ front is -Z, away from a camera that starts behind the listener.
 
 The orbit camera looks at the centre of the room. Its azimuth, elevation and distance
 are the View page parameters on SoundEngine; right mouse drag and the wheel change them
-(edit3d.py). Picking and dragging use the same camera model as the render, so they line
+(orbit3d.py). Perform View '4-up' adds fixed Top / Front / Left ortho panes (views()). Picking and dragging use the same camera model as the render, so they line
 up with what is on screen.
 """
 import math
@@ -35,19 +35,32 @@ def room(q):
     return np.stack([q[..., 0], -q[..., 2], q[..., 1]], axis=-1) * 1000.0
 
 
-# ---------------------------------------------------------------- camera
+# ---------------------------------------------------------------- views and cameras
+#
+# A view is a dict: name, az, el (degrees), ortho (bool) and rect (x0, y0, w, h in pixels
+# of the 1800 x 1000 output, from the top left). Perform View 'single' has one view, the
+# orbit camera, over the whole output. '4up' has four panes that share the target (room
+# centre + Pan) and the zoom (Orbit Distance):
+#     TOP (ortho)   | orbit camera (perspective or ortho, keys O/P)
+#     FRONT (ortho) | LEFT (ortho)
+# project() and ray() work in output pixels, so labels and picking line up in every pane.
+
+FIXED = {'TOP': (0.0, 89.0), 'FRONT': (0.0, 0.0), 'LEFT': (-90.0, 0.0)}
+ORTHO_EYE = 300.0   # m: in ortho the camera sits far back so nothing is behind it
+
+
+def quad():
+    return B().par.Editorview.eval() == '4up'
+
 
 def target():
-    """Orbit centre in TD metres: the room centre at Orbit Target Height, plus the pan offset
-    (Pan, set by a left drag on empty background in a 1/2/3 view)."""
+    """Look-at point in TD metres: the room centre at Orbit Target Height, plus Pan."""
     b = B()
     return np.array([float(b.par.Panx), float(b.par.Orbittarget) + float(b.par.Pany), float(b.par.Panz)])
 
 
-ORTHO_EYE = 300.0   # m: in ortho the camera sits far back so nothing is behind it
-
-
 def ortho():
+    """The orbit camera's projection (keys O/P)."""
     return B().par.Projection.eval() == 'ortho'
 
 
@@ -56,17 +69,53 @@ def ortho_width():
     return 2.0 * float(B().par.Orbitdist) * math.tan(math.radians(float(B().op('cam3d').par.fov)) / 2)
 
 
-def eye():
+def orbit_view(rect=None):
     b = B()
-    az = math.radians(float(b.par.Orbitaz))
-    el = math.radians(float(b.par.Orbitel))
-    d = ORTHO_EYE if ortho() else float(b.par.Orbitdist)
+    v = dict(name='', az=float(b.par.Orbitaz), el=float(b.par.Orbitel), ortho=ortho(),
+             rect=rect or (0, 0, W, H))
+    v['name'] = view_name()
+    return v
+
+
+def views():
+    if not quad():
+        return [orbit_view()]
+    w, h = W // 2, H // 2
+    fixed = lambda n, r: dict(name=n, az=FIXED[n][0], el=FIXED[n][1], ortho=True, rect=r)
+    return [fixed('TOP', (0, 0, w, h)), orbit_view((w, 0, w, h)),
+            fixed('FRONT', (0, h, w, h)), fixed('LEFT', (w, h, w, h))]
+
+
+def view(name):
+    """A pane by name: 'orbit' for the orbit camera, or 'TOP', 'FRONT', 'LEFT' (4-up panes)."""
+    vs = views()
+    if name == 'orbit':
+        return vs[1] if len(vs) > 1 else vs[0]
+    return next(v for v in vs if v['name'] == name and v['ortho'] and len(vs) > 1) \
+        if len(vs) > 1 else dict(name=name, az=FIXED[name][0], el=FIXED[name][1], ortho=True,
+                                 rect=(0, 0, W, H))
+
+
+def view_at(px, py):
+    """The pane under output pixel (px, py)."""
+    for v in views():
+        x0, y0, w, h = v['rect']
+        if x0 <= px < x0 + w and y0 <= py < y0 + h:
+            return v
+    return views()[0]
+
+
+def eye(v=None):
+    v = v or orbit_view()
+    az, el = math.radians(v['az']), math.radians(v['el'])
+    d = ORTHO_EYE if v['ortho'] else float(B().par.Orbitdist)
     # az 0 = behind the listener (on +Z) looking to the front (-Z); positive az turns right
     return target() + d * np.array([math.cos(el) * math.sin(az), math.sin(el), math.cos(el) * math.cos(az)])
 
 
-def basis():
-    E = eye()
+def basis(v=None):
+    v = v or orbit_view()
+    E = eye(v)
     f = target() - E
     f /= max(np.linalg.norm(f), 1e-9)
     r = np.cross(f, [0.0, 1.0, 0.0])
@@ -74,39 +123,55 @@ def basis():
         r = np.array([1.0, 0.0, 0.0])
     r /= np.linalg.norm(r)
     u = np.cross(r, f)
+    w, h = v['rect'][2], v['rect'][3]
     tan_h = math.tan(math.radians(float(B().op('cam3d').par.fov)) / 2)   # horizontal FOV
-    return E, f, r, u, tan_h, tan_h * H / W
+    return E, f, r, u, tan_h, tan_h * h / w
 
 
-def project(pts):
-    """TD-space points (N, 3) -> pixel x, pixel y from the top, depth."""
-    E, f, r, u, th, tv = basis()
+def m_per_px(v=None):
+    """Metres per output pixel at the target, for panning."""
+    v = v or orbit_view()
+    return ortho_width() / v['rect'][2]
+
+
+def project(pts, v=None):
+    """TD-space points (N, 3) -> output pixel x, pixel y from the top, depth."""
+    v = v or orbit_view()
+    x0, y0, w, h = v['rect']
+    E, f, r, u, th, tv = basis(v)
     d = np.asarray(pts, dtype=np.float64).reshape(-1, 3) - E
     z = d @ f
-    if ortho():
+    if v['ortho']:
         hw = ortho_width() / 2
         nx = (d @ r) / hw
-        ny = (d @ u) / (hw * H / W)
-        return (nx + 1) / 2 * W, (1 - ny) / 2 * H, z
-    zs = np.where(np.abs(z) < 1e-6, 1e-6, z)
-    nx = (d @ r) / (zs * th)
-    ny = (d @ u) / (zs * tv)
-    return (nx + 1) / 2 * W, (1 - ny) / 2 * H, z
+        ny = (d @ u) / (hw * h / w)
+    else:
+        zs = np.where(np.abs(z) < 1e-6, 1e-6, z)
+        nx = (d @ r) / (zs * th)
+        ny = (d @ u) / (zs * tv)
+    return x0 + (nx + 1) / 2 * w, y0 + (1 - ny) / 2 * h, z
 
 
-def ray(px, py):
-    E, f, r, u, th, tv = basis()
-    nx = px / W * 2 - 1
-    ny = 1 - py / H * 2
-    if ortho():
+def inside(px, py, v):
+    x0, y0, w, h = v['rect']
+    return (px >= x0) & (px < x0 + w) & (py >= y0) & (py < y0 + h)
+
+
+def ray(px, py, v=None):
+    v = v or orbit_view()
+    x0, y0, w, h = v['rect']
+    E, f, r, u, th, tv = basis(v)
+    nx = (px - x0) / w * 2 - 1
+    ny = 1 - (py - y0) / h * 2
+    if v['ortho']:
         hw = ortho_width() / 2
-        return E + nx * hw * r + ny * hw * H / W * u, f
+        return E + nx * hw * r + ny * hw * h / w * u, f
     d = f + nx * th * r + ny * tv * u
     return E, d / np.linalg.norm(d)
 
 
-def hit_plane(px, py, point, normal):
-    E, d = ray(px, py)
+def hit_plane(px, py, point, normal, v=None):
+    E, d = ray(px, py, v)
     den = float(d @ normal)
     if abs(den) < 1e-6:
         return None
@@ -114,6 +179,11 @@ def hit_plane(px, py, point, normal):
     if t <= 0:
         return None
     return E + t * d
+
+
+def cam_eye(name, i):
+    """Camera COMP translate expressions: cam3d uses 'orbit', the 4-up cameras their pane."""
+    return float(eye(view(name))[i])
 
 
 # ---------------------------------------------------------------- HUD
@@ -145,11 +215,8 @@ def hud():
             p = P[j - 1]
             lines.append('Path point P%d: x %d  y %d  z %d mm' % (j, p[0], p[1], p[2]))
     lines.append('Left drag: move point/speaker on its floor plane  |  Shift + left drag: move up/down  |  '
-                 'Right drag: orbit  |  Wheel: zoom  |  1/2/3: Top/Front/Left  |  O/P: ortho/perspective')
+                 'Right drag: orbit  |  Middle drag: pan  |  Wheel: zoom  |  1/2/3: Top/Front/Left  |  O/P: ortho/perspective')
     return '\n'.join(lines)
-
-
-VIEW_NAMES = {(0.0, 89.0): 'TOP', (0.0, 0.0): 'FRONT', (-90.0, 0.0): 'LEFT'}
 
 
 def view_name():
@@ -157,7 +224,18 @@ def view_name():
     b = B()
     az = (float(b.par.Orbitaz) + 180.0) % 360.0 - 180.0
     el = float(b.par.Orbitel)
-    for (a, e), n in VIEW_NAMES.items():
+    for n, (a, e) in FIXED.items():
         if abs(az - a) < 0.01 and abs(el - e) < 0.01:
             return n
     return ''
+
+
+def pane_names():
+    """Spec rows for text_viewname: each pane's name in its bottom-left corner."""
+    out = []
+    for v in views():
+        n = v['name'] or ('' if not quad() else ('PERSPECTIVE' if not v['ortho'] else 'ORTHO'))
+        if n:
+            x0, y0, w, h = v['rect']
+            out.append((n, x0 + 20, H - (y0 + h) + 20))
+    return out

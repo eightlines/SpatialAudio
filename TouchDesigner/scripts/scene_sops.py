@@ -45,8 +45,10 @@ def onCook(scriptOp):
 
 def static(scriptOp, s3, m, Bp):
     rw, rd, rh = float(Bp.par.Roomw), float(Bp.par.Roomd), float(Bp.par.Roomh)
-    # floor grid, 1 m, a little bigger than the path
-    E = max(rw, rd, 2 * float(Bp.par.Viewextent)) / 2
+    # floor grid, 1 m, a little bigger than the room and the path
+    P = m.points()
+    reach = float(np.abs(P[:, :2]).max()) if len(P) else 0.0
+    E = max(rw, rd, 2 * reach + 2000) / 2
     n = int(E // 1000) + 1
     zf = -rh / 2
     for k in range(-n, n + 1):

@@ -1,7 +1,8 @@
 """CHOP Execute callbacks on 'mouse3d' (Mouse In CHOP): orbit and zoom for the 3D view.
 
 Container panels don't report the right button or the wheel reliably, so these come from
-the Mouse In CHOP instead, and only act while the mouse is over the SoundEngine panel in 3D view.
+the Mouse In CHOP instead, and only act while the mouse is over the SoundEngine panel.
+In Perform View 4-up these drive the orbit pane (top right); all panes share zoom and pan.
 Right drag (or left drag on empty background, started from edit3d.py) orbits round the
 room centre, the wheel zooms.
 Keys 1 / 2 / 3 (from the keys3d Keyboard In CHOP) snap to Top / Front / Left views,
@@ -10,7 +11,7 @@ centre), and later orbits turn round the panned centre.
 """
 
 # (azimuth, elevation): Front looks from behind the listener to the front wall,
-# Left looks from the left wall towards the right, like the 2D editor's views.
+# Left looks from the left wall towards the right.
 VIEWS = {'k1': (0.0, 89.0), 'k2': (0.0, 0.0), 'k3': (-90.0, 0.0)}
 
 ST = {'orbit': None, 'wheel': None, 'pan': None}
@@ -18,7 +19,7 @@ ST = {'orbit': None, 'wheel': None, 'pan': None}
 
 def _over():
     b = parent.SoundEngine
-    return b.par.Editorview.eval() == '3d' and bool(b.panel.inside)
+    return bool(b.panel.inside)
 
 
 def _screen_h():
@@ -49,11 +50,12 @@ def onOffToOn(channel, sampleIndex, val, prev):
     if channel.name == 'mbutton' and _over():
         b = parent.SoundEngine
         s3 = op('scene3d').module
-        E, f, r, u, th, tv = s3.basis()
+        v = s3.view_at(float(b.panel.u) * s3.W, (1.0 - float(b.panel.v)) * s3.H)   # pane under the mouse
+        E, f, r, u, th, tv = s3.basis(v)
         m = channel.owner
         ST['pan'] = (float(m['tx']), float(m['ty']),
                      (float(b.par.Panx), float(b.par.Pany), float(b.par.Panz)),
-                     r, u, s3.ortho_width() / s3.W)
+                     r, u, s3.m_per_px(v))
     return
 
 

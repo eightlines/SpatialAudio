@@ -49,7 +49,7 @@ def onValueChange(par, prev):
     elif n == 'Editorview':
         p = op('/perform')
         if p is not None and p.par.winop.eval() != parent.SoundEngine:
-            p.par.winop = parent.SoundEngine   # the switch_view TOP picks the 3D or 2D image
+            p.par.winop = parent.SoundEngine   # switch_render picks the single or 4-up render
     return
 
 
