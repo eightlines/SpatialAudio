@@ -125,3 +125,17 @@ def hud():
     lines.append('Left drag: move point/speaker on its floor plane  |  Shift + left drag: move up/down  |  '
                  'Right drag: orbit  |  Wheel: zoom')
     return '\n'.join(lines)
+
+
+VIEW_NAMES = {(0.0, 89.0): 'TOP', (0.0, 0.0): 'FRONT', (-90.0, 0.0): 'LEFT'}
+
+
+def view_name():
+    """'TOP', 'FRONT' or 'LEFT' while the camera sits on a snapped view (keys 1/2/3), else ''."""
+    b = B()
+    az = (float(b.par.Orbitaz) + 180.0) % 360.0 - 180.0
+    el = float(b.par.Orbitel)
+    for (a, e), n in VIEW_NAMES.items():
+        if abs(az - a) < 0.01 and abs(el - e) < 0.01:
+            return n
+    return ''
