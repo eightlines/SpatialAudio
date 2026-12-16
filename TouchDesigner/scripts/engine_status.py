@@ -21,13 +21,11 @@ def onGetCookLevel(scriptOp):
 
 def onCook(scriptOp):
     S = op('spatial').module.STATUS
+    # input 0 is the audio, wired in only so TouchEngine cooks the engine; output 1 sample
     scriptOp.clear()
+    scriptOp.isTimeSlice = False
     scriptOp.numSamples = 1
-    sp, pt = op('speakers'), op('path_points')
-    vals = [('in_speakers_rows', sp.numRows), ('in_points_rows', pt.numRows),
-            ('dbg_block', S.get('n', 0)), ('dbg_osc', op('osc_clock').numSamples),
-            ('dbg_osc_ts', 1 if op('osc_clock').isTimeSlice else 0), ('dbg_rate', op('engine').rate), ('dbg_frame', absTime.frame), ('dbg_seconds', absTime.seconds),
-            ('t', S.get('t', 0.0)), ('lap', S.get('lap', 24.0)), ('since_call', S.get('since_call', 9.0)),
+    vals = [('block', S.get('n', 0)), ('t', S.get('t', 0.0)), ('lap', S.get('lap', 24.0)), ('since_call', S.get('since_call', 9.0)),
             ('nextcall', S.get('nextcall', 0.0)), ('play', 1.0 if S.get('play') else 0.0)]
     b = S.get('bird')
     if b is not None:

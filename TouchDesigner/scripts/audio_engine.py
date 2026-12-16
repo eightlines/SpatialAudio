@@ -202,9 +202,13 @@ def onCook(scriptOp):
     else:
         ph = [c * pg for c in binaural(t, ctx, n)]
 
+    # Mute silences every output but keeps the bird, the clock and the meters running
+    mute = bool(getattr(Bp.par, 'Mute', False))
+    if mute:
+        ph = [zeros, zeros]
     for i, s in enumerate(spk):
         y = np.clip(chans[i], -1.0, 1.0)
-        scriptOp.appendChan(m.chan_name(i, s['name'])).vals = y.astype(np.float32)
+        scriptOp.appendChan(m.chan_name(i, s['name'])).vals = (zeros if mute else y).astype(np.float32)
         rms = float(np.sqrt(np.mean(y * y))) if play else 0.0
         lv = 20 * np.log10(max(rms, 1e-5))
         S['lvl'][i] = max(lv, S['lvl'].get(i, -100.0) - 1.0)     # fast attack, slow release meter
