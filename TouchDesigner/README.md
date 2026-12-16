@@ -29,6 +29,7 @@ when louder), the red bird (it swells when it calls), lines from the bird to eve
 (brighter for the louder ones), and the listener with an arrow to the front.
 
 * **Right mouse drag** orbits round the centre of the room. **Wheel** zooms.
+  Keys **1 / 2 / 3** snap to the Top, Front (from behind the listener) and Left views.
 * **Left click** selects a path point or speaker. **Left drag** moves it across the horizontal
   plane at its height. **Shift + left drag** moves it up or down. Moves snap to **Drag Snap**.
 * The **View** page has the orbit angles and distance, **Reset View**, and **Perform View** to

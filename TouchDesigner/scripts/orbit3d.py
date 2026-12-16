@@ -3,7 +3,12 @@
 Container panels don't report the right button or the wheel reliably, so these come from
 the Mouse In CHOP instead, and only act while the mouse is over the SoundEngine panel in 3D view.
 Right drag orbits round the room centre, the wheel zooms.
+Keys 1 / 2 / 3 (from the keys3d Keyboard In CHOP) snap to Top / Front / Left views.
 """
+
+# (azimuth, elevation): Front looks from behind the listener to the front wall,
+# Left looks from the left wall towards the right, like the 2D editor's views.
+VIEWS = {'k1': (0.0, 89.0), 'k2': (0.0, 0.0), 'k3': (-90.0, 0.0)}
 
 ST = {'orbit': None, 'wheel': None}
 
@@ -14,6 +19,10 @@ def _over():
 
 
 def onOffToOn(channel, sampleIndex, val, prev):
+    if channel.name in VIEWS and _over():
+        b = parent.SoundEngine
+        b.par.Orbitaz, b.par.Orbitel = VIEWS[channel.name]
+        return
     if channel.name == 'rbutton' and _over():
         m, b = channel.owner, parent.SoundEngine
         ST['orbit'] = (float(m['tx']), float(m['ty']), float(b.par.Orbitaz), float(b.par.Orbitel))
