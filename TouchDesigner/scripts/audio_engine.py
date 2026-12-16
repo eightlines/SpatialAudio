@@ -8,7 +8,6 @@ For every speaker, per output sample t:
   * the emission time te solves t - te = d(te)/c (propagation delay, so Doppler falls out);
   * the source is the bird call repeating every Call Interval, read at te;
   * gain is min(1, ref / d), the inverse-distance law of the Unreal attenuation asset;
-  * air absorption is a one-pole low-pass, 20 kHz at 2 m to 5 kHz at 20 m.
 Subwoofers get a low-passed sum of the full-range feeds (non-directional).
 The headphone pair is the centre binaural render: two ear points 87.5 mm either side of
 the listener, plus a Brown-Duda head-shadow shelf per ear (head faces +y, the front).
@@ -18,6 +17,8 @@ Output channels: one per speaker (table order: speaker N = channel N), then phon
 import os
 import wave
 import numpy as np
+
+SPEED_OF_SOUND = 343000.0     # mm/s (343 m/s, air at about 20 C)
 
 SR = 48000
 HEAD_R = 87.5      # mm
@@ -91,12 +92,6 @@ def render_point(key, pos, t, ctx):
     x = np.where(ok, call[i0] * (1 - fr) + call[i0 + 1] * fr, 0.0)
     g = np.minimum(1.0, ctx['ref'] / d)
     x = x * g
-    if ctx['air']:
-        dm = float(d.mean())
-        aa = min(max((dm - 2000.0) / 18000.0, 0.0), 1.0)
-        fc = 20000.0 + (5000.0 - 20000.0) * aa
-        a = 1.0 - np.exp(-2 * np.pi * fc / SR)
-        x, S['filt'][key] = onepole(x, a, S['filt'].get(key, 0.0))
     return x, d, g, b
 
 
@@ -160,9 +155,9 @@ def onCook(scriptOp):
     if play:
         S['T'] = T + n
 
-    ctx = dict(bird=lambda tt: m.bird_at(tt, lap), c=max(float(Bp.par.Speedofsound), 1.0) * 1000.0,
+    ctx = dict(bird=lambda tt: m.bird_at(tt, lap), c=SPEED_OF_SOUND,
                ref=max(float(Bp.par.Refdistance), 1.0), interval=interval,
-               air=bool(Bp.par.Airabsorption), listener=m.listener())
+               listener=m.listener())
     gain = 10 ** (float(Bp.par.Outputgain) / 20.0)
     zeros = np.zeros(n)
 

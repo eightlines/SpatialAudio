@@ -240,15 +240,6 @@ def remove_speaker():
         b.par.Selspeaker = 0
 
 
-def reset_speakers():
-    if locked():
-        return
-    t = B().op('speakers')
-    t.clear()
-    t.appendRow(['name', 'type', 'x', 'y', 'z'])
-    snap_corners()
-
-
 def add_point():
     b = B()
     t = b.op('path_points')
@@ -340,7 +331,7 @@ def write_point_from_pars():
         _set_row(p, j, (float(b.par.Ptpos1), float(b.par.Ptpos2), float(b.par.Ptpos3)))
 
 
-LOCKABLE = ['Roomw', 'Roomd', 'Roomh', 'Cornerinset', 'Snapcorners', 'Resetspeakers',
+LOCKABLE = ['Roomw', 'Roomd', 'Roomh', 'Cornerinset', 'Snapcorners',
             'Addtype', 'Addspeaker', 'Removespeaker', 'Spkname', 'Spktype', 'Spkpos']
 
 

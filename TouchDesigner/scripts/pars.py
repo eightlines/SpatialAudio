@@ -10,8 +10,6 @@ def onPulse(par):
     n = par.name
     if n == 'Snapcorners':
         m.snap_corners()
-    elif n == 'Resetspeakers':
-        m.reset_speakers()
     elif n == 'Addspeaker':
         m.add_speaker()
     elif n == 'Removespeaker':
