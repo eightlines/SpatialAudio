@@ -89,7 +89,8 @@ parameters (the **Sound Object** page) and a `points` table:
 * **Gain (dB)**, **Mode**: **Trigger** plays the file once per **Trigger** pulse (and every
   **Auto Repeat** seconds if that is above 0, the bird uses 3 s); **Loop** plays it round and round,
   **Trigger** restarts it and **Stop** stops it. **Stop** also cuts one-shots and auto repeat.
-* **Lap (s)**, **Constant Speed** for the movement, **Colour**, **Label**, and **Show Influence
+* **Lap (s)** (24 s for a new object), **Start Offset** (where on the path it starts, 0-1 of a
+  lap, so objects on the same path don't move together), **Constant Speed** for the movement, **Colour**, **Label**, and **Show Influence
   Sphere**: three circles at the distance where the object's level falls to **Sphere Edge Level**
   (Objects page, -20 dB by default), from its gain and the inverse-distance law.
 

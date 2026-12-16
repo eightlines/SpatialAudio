@@ -63,7 +63,7 @@ def speakers():
 
 
 OBJ_COLS = ['name', 'label', 'kind', 'file', 'gain_db', 'mode', 'trig', 'stop', 'repeat',
-            'lap', 'const', 'r', 'g', 'b', 'sphere']
+            'lap', 'const', 'r', 'g', 'b', 'sphere', 'phase']
 
 
 def objects():
@@ -91,6 +91,7 @@ def objects():
                         trig=int(f('trig')), stop=int(f('stop')), repeat=f('repeat'),
                         lap=max(f('lap', 24.0), 0.1), const=bool(int(f('const'))),
                         color=(f('r', 1.0), f('g', 1.0), f('b', 1.0)), sphere=bool(int(f('sphere'))),
+                        phase=f('phase'),
                         points=P))
     return out
 
@@ -178,7 +179,7 @@ def obj_pos(o, t):
     t = np.asarray(t, dtype=np.float64)
     if M == 1:
         return np.broadcast_to(T[0], t.shape + (3,)).copy()
-    f = np.mod(t / o['lap'], 1.0) * M
+    f = np.mod(t / o['lap'] + o.get('phase', 0.0), 1.0) * M
     fl = np.floor(f)
     i0 = fl.astype(np.int64) % M
     fr = (f - fl)[..., None]
@@ -315,12 +316,23 @@ def setup_object(c, kind, label, color, order):
         pg.appendToggle('Constantspeed', label='Constant Speed (spline)')
         pg.appendRGB('Color', label='Colour')
         pg.appendToggle('Sphere', label='Show Influence Sphere')
+    if not hasattr(c.par, 'Phase'):
+        ph = pg.appendFloat('Phase', label='Start Offset (0-1 of a lap)')[0]
+        ph.normMin, ph.normMax, ph.min, ph.max, ph.clampMin, ph.clampMax = 0, 1, 0, 1, True, True
+        order = ['Label', 'Kind', 'Audio', 'Gain', 'Mode', 'Trigger', 'Stop', 'Repeat', 'Lapseconds',
+                 'Phase', 'Constantspeed', 'Color', 'Sphere']
+        pg.sort(*[n for n in order if hasattr(c.par, n) or hasattr(c.par, n + 'r')])
+    if not hasattr(c.par, 'Trigcount'):
         ip = c.appendCustomPage('Internal')
         for n in ('Trigcount', 'Stopcount', 'Order'):
             p = ip.appendInt(n, label=n)[0]
             p.readOnly = n != 'Order'
     c.par.Label = label
     c.par.Kind = kind
+    c.par.Lapseconds = 24          # new parameters start at 0 unless set
+    c.par.Gain = 0
+    c.par.Repeat = 0
+    c.par.Phase = 0
     c.par.Colorr, c.par.Colorg, c.par.Colorb = color
     c.par.Order = order
     c.par.Sphere = True
