@@ -185,6 +185,8 @@ def onPulse(par):
 def onCook(scriptOp):
     m = op('spatial').module
     Bp = parent.SoundEngine
+    if Bp.par.Editorview.eval() != '2d':     # 3D view showing: don't spend ~15 ms drawing 2D
+        return
     spk = m.speakers()
     S = engine_status(len(spk)) or m.STATUS
     status = S.get('speakers', [])
