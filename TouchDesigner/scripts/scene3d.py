@@ -39,13 +39,14 @@ def room(q):
 #
 # A view is a dict: name, az, el (degrees), ortho (bool) and rect (x0, y0, w, h in pixels
 # of the 1800 x 1000 output, from the top left). Perform View 'single' has one view, the
-# orbit camera, over the whole output. '4up' has four panes that share the target (room
-# centre + Pan) and the zoom (Orbit Distance):
-#     TOP (ortho)   | orbit camera (perspective or ortho, keys O/P)
-#     FRONT (ortho) | LEFT (ortho)
+# orbit camera, over the whole output. '4up' (plan + elevations) has three orthographic
+# panes that share the target (room centre + Pan) and the scale (Orbit Distance):
+#     TOP (straight down) | FRONT
+#                         | LEFT
 # project() and ray() work in output pixels, so labels and picking line up in every pane.
 
-FIXED = {'TOP': (0.0, 89.0), 'FRONT': (0.0, 0.0), 'LEFT': (-90.0, 0.0)}
+FIXED = {'TOP': (0.0, 90.0), 'FRONT': (0.0, 0.0), 'LEFT': (-90.0, 0.0)}   # the panes
+SNAPS = {'TOP': (0.0, 89.0), 'FRONT': (0.0, 0.0), 'LEFT': (-90.0, 0.0)}   # keys 1/2/3 (orbit camera)
 ORTHO_EYE = 300.0   # m: in ortho the camera sits far back so nothing is behind it
 
 
@@ -82,18 +83,17 @@ def views():
         return [orbit_view()]
     w, h = W // 2, H // 2
     fixed = lambda n, r: dict(name=n, az=FIXED[n][0], el=FIXED[n][1], ortho=True, rect=r)
-    return [fixed('TOP', (0, 0, w, h)), orbit_view((w, 0, w, h)),
-            fixed('FRONT', (0, h, w, h)), fixed('LEFT', (w, h, w, h))]
+    return [fixed('TOP', (0, 0, w, H)), fixed('FRONT', (w, 0, w, h)), fixed('LEFT', (w, h, w, h))]
 
 
 def view(name):
-    """A pane by name: 'orbit' for the orbit camera, or 'TOP', 'FRONT', 'LEFT' (4-up panes)."""
-    vs = views()
+    """'orbit' for the orbit camera, or a fixed pane: 'TOP', 'FRONT', 'LEFT'."""
     if name == 'orbit':
-        return vs[1] if len(vs) > 1 else vs[0]
-    return next(v for v in vs if v['name'] == name and v['ortho'] and len(vs) > 1) \
-        if len(vs) > 1 else dict(name=name, az=FIXED[name][0], el=FIXED[name][1], ortho=True,
-                                 rect=(0, 0, W, H))
+        return orbit_view()
+    for v in views():
+        if v['name'] == name and v['az'] == FIXED[name][0] and v['el'] == FIXED[name][1]:
+            return v
+    return dict(name=name, az=FIXED[name][0], el=FIXED[name][1], ortho=True, rect=(0, 0, W, H))
 
 
 def view_at(px, py):
@@ -224,7 +224,7 @@ def view_name():
     b = B()
     az = (float(b.par.Orbitaz) + 180.0) % 360.0 - 180.0
     el = float(b.par.Orbitel)
-    for n, (a, e) in FIXED.items():
+    for n, (a, e) in SNAPS.items():
         if abs(az - a) < 0.01 and abs(el - e) < 0.01:
             return n
     return ''

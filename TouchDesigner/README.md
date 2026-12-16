@@ -21,7 +21,7 @@ which the editor draws. The audio device outputs live inside the tox. Its DATs l
 ## The 3D view
 
 `/project1/SoundEngine` is a Container COMP and the Perform window. Its background is `out1`,
-which shows the 3D view (single or 4-up, see **Perform View**), and the container itself is the
+which shows the 3D view (single, or plan + elevations, see **Perform View**), and the container itself is the
 mouse area. The 3D view is a scene like the Unreal level, built
 from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
 (with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
@@ -43,7 +43,7 @@ drawn by `geo_listener` at the listener position; edit those SOPs to restyle it)
 * **Left click** selects a path point or speaker. **Left drag** moves it across the horizontal
   plane at its height. **Shift + left drag** moves it up or down. Moves snap to **Drag Snap**.
 * The **View** page has the orbit angles and distance, **Projection**, **Pan**, **Reset View**,
-  and **Perform View**: **Single View** or **4-Up**.
+  and **Perform View**: **Single View** or **Plan + Elevations**.
 
 **Labels and status text** are Text TOPs composited over the render, so each has its own
 font, size and colour: `text_speakers` (number and name), `text_levels` (distance and dB),
@@ -55,17 +55,19 @@ The scripts are `scene3d.py` (camera maths shared by the render, labels and pick
 `scene_sops.py` (lines), `scene_inst.py` (instance tables), `scene_labels.py` (label
 positions) and `edit3d.py` (left click and drag) and `orbit3d.py` (right drag and wheel, from the `mouse3d` Mouse In CHOP; Shift comes from the `keys3d` Keyboard In CHOP).
 
-## 4-Up view
+## Plan + Elevations view
 
-With **Perform View** set to **4-Up**, `switch_render` swaps the single render for
-`layout_quad`: Top (top left), the orbit camera (top right), Front (bottom left) and Left
-(bottom right). The fixed panes are orthographic cameras (`cam_top`, `cam_front`, `cam_left`
-rendered by `render_top`, `render_front`, `render_left`) looking at the same geometry COMPs.
-All four share the zoom (wheel) and the pan (middle drag, or left drag on empty background in
-a Top/Front/Left pane); right drag, keys 1/2/3 and O/P act on the orbit pane. The labels are
-the same Text TOPs, with one set of rows per pane, and each pane's name is in its bottom-left
-corner. Click and drag work in any pane, using that pane's camera: in Top an item moves across
-the floor plane, in Front and Left across and up/down.
+With **Perform View** set to **Plan + Elevations**, `switch_render` swaps the single render for
+`layout_quad`: Top on the left (straight down, full height), Front top right and Left bottom
+right (`layout_elev`). They are orthographic cameras (`cam_top`, `cam_front`, `cam_left`
+rendered by `render_top`, `render_front`, `render_left`) looking at the same geometry COMPs,
+all at the same scale. The wheel zooms and middle drag (or left drag on empty background) pans
+every pane. The labels are the same Text TOPs, with one set of rows per pane, and each pane's
+name is in its bottom-left corner. Click and drag work in any pane, using that pane's camera:
+in Top an item moves across the floor plane, in Front and Left across and up/down.
+
+Where two objects line up on screen (a floor speaker under a ceiling speaker in Top), only the
+one nearest the camera is labelled, in every view (`OVERLAP_PX` in `scene_labels.py`).
 
 The `spacing_mm` DAT has the speaker measurements as a table: distance from the left wall,
 from the back wall, height above the floor, distance to the listener, and distance to every

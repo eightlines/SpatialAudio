@@ -2,7 +2,7 @@
 
 Container panels don't report the right button or the wheel reliably, so these come from
 the Mouse In CHOP instead, and only act while the mouse is over the SoundEngine panel.
-In Perform View 4-up these drive the orbit pane (top right); all panes share zoom and pan.
+In Perform View 4-up (plan + elevations) the wheel and middle drag zoom and pan every pane.
 Right drag (or left drag on empty background, started from edit3d.py) orbits round the
 room centre, the wheel zooms.
 Keys 1 / 2 / 3 (from the keys3d Keyboard In CHOP) snap to Top / Front / Left views,

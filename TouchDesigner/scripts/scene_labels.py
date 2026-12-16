@@ -18,6 +18,7 @@ block round the COMP origin when facing the camera.)
 import numpy as np
 
 COLS = ['text', 'x', 'y']
+OVERLAP_PX = 10   # labels of objects closer than this on screen: only the nearest is shown
 
 
 def onSetupParameters(scriptOp):
@@ -50,9 +51,16 @@ def onCook(scriptOp):
         for v in vs:                                    # one set of labels per pane (4-up)
             x, y, z = s3.project(Q, v)
             ok = s3.inside(x, y, v)
-            for k, t in enumerate(texts):
-                if z[k] > 0 and ok[k]:
-                    scriptOp.appendRow([t, round(float(x[k]) + dx, 1), round(H - float(y[k]) + dy, 1)])
+            kept = []
+            for k in np.argsort(z):                     # nearest to the camera first
+                if not (z[k] > 0 and ok[k]):
+                    continue
+                # an object hidden right behind a labelled one (a floor speaker under a ceiling
+                # speaker in Top, a back speaker behind a front one in Front) gets no label
+                if any(abs(x[k] - a) < OVERLAP_PX and abs(y[k] - b) < OVERLAP_PX for a, b in kept):
+                    continue
+                kept.append((x[k], y[k]))
+                scriptOp.appendRow([texts[k], round(float(x[k]) + dx, 1), round(H - float(y[k]) + dy, 1)])
 
     if name in ('labels_speakers', 'labels_levels'):
         spk = m.speakers()
