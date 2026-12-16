@@ -4,7 +4,8 @@ The SoundEngine container shows the view as its background (out1) and is the mou
 With Perform View set to 2D these callbacks pass the events on to edit_panel.py.
 
 (Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
-Left click        select a path point or speaker (nearest on screen)
+Left click        select a path point or speaker (nearest on screen); on empty
+                  background a left drag orbits the view, like right drag
 Left drag         move it across the horizontal plane at its height (in a level view
                   such as Front or Left: across and up/down in the view plane)
 Shift + left drag move it up or down
@@ -64,7 +65,8 @@ def onOffToOn(panelValue):
         px, py = _px(panel)
         item = _pick(px, py)
         ST['item'] = item
-        if item is None:
+        if item is None:                  # empty background: left drag orbits the view
+            op('orbit3d').module.start_orbit()
             return
         kind, row = item
         if kind == 'spk':
