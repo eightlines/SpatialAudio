@@ -1,11 +1,11 @@
-"""3D view helpers (module DAT 'scene3d' in /project1/Bird).
+"""3D view helpers (module DAT 'scene3d' in /project1/SoundEngine).
 
 Room coordinates are mm with x right, y front, z up (see spatial.py). TouchDesigner's 3D
 space is metres with Y up, so a room point (x, y, z) is drawn at (x, z, -y) / 1000:
 front is -Z, away from a camera that starts behind the listener.
 
 The orbit camera looks at the centre of the room. Its azimuth, elevation and distance
-are the View page parameters on Bird; right mouse drag and the wheel change them
+are the View page parameters on SoundEngine; right mouse drag and the wheel change them
 (edit3d.py). Picking and dragging use the same camera model as the render, so they line
 up with what is on screen.
 """

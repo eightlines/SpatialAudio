@@ -6,13 +6,13 @@ one feed per real speaker as it plays, from the distance attenuation and propaga
 between the bird and that speaker. It also renders a binaural mix for headphones at the
 centre. Open `SoundEngine.toe` (TouchDesigner 2025.33230).
 
-Everything lives in `/project1/Bird`. Its Python is in `scripts/`, which the DATs sync to, so
+Everything lives in `/project1/SoundEngine`. Its Python is in `scripts/`, which the DATs sync to, so
 code changes show up as normal diffs.
 
 **The audio runs in its own process.** `AudioEngine.tox` is loaded by the Engine COMP
-`/project1/Bird/audio_te` (TouchEngine, independent clock), so the editor and the rest of
+`/project1/SoundEngine/audio_te` (TouchEngine, independent clock), so the editor and the rest of
 the project cannot make the audio stutter. Its inputs are the `path_points` and `speakers`
-tables, and its parameters are bound to the Audio page of `Bird`. It sends back
+tables, and its parameters are bound to the Audio page of `SoundEngine`. It sends back
 `null_status`, with the lap time, the bird position and per-speaker distance, gain and level,
 which the editor draws. The audio device outputs live inside the tox. Its DATs load
 `scripts/*.py` when it starts, so after editing `audio_engine.py` or `spatial.py` pulse
@@ -20,7 +20,9 @@ which the editor draws. The audio device outputs live inside the tox. Its DATs l
 
 ## The 3D view
 
-`/project1/Bird/viewer3d` is the Perform window. It is a 3D scene like the Unreal level, built
+`/project1/SoundEngine` is a Container COMP and the Perform window. Its background is `out1`,
+which shows the 3D view (or the 2D editor, see **Perform View**), and the container itself is the
+mouse area. The 3D view is a scene like the Unreal level, built
 from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
 (with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
 when louder), the red bird (it swells when it calls), lines from the bird to every speaker
@@ -38,8 +40,8 @@ text) and `edit3d.py` (left click and drag) and `orbit3d.py` (right drag and whe
 
 ## The 2D editor
 
-`/project1/Bird/editor` has three views and an info panel (set **Perform View** to 2D to
-use it in Perform):
+With **Perform View** set to 2D, `switch_view` sends the 2D editor (`null_view`) to `out1`
+instead, and the mouse goes to `edit_panel.py`. It has three views and an info panel:
 
 * **Plan**: from above, with x to the right and y to the front.
 * **Front**: x across, z up.
@@ -55,7 +57,7 @@ walls and floor, and a speaker-to-speaker distance matrix in mm. The `spacing_mm
 same numbers as a table: distance from the left wall, from the back wall, height above the
 floor, distance to the listener, and distance to every other speaker.
 
-## Parameters on `/project1/Bird`
+## Parameters on `/project1/SoundEngine`
 
 | Page | What it does |
 | --- | --- |

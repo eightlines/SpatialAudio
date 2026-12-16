@@ -1,4 +1,4 @@
-"""Panel Execute callbacks on the 'editor' container: click to select, drag to move.
+"""Mouse callbacks for the 2D view, called from edit3d.py (the SoundEngine container is the panel): click to select, drag to move.
 
 Path points can always be dragged. Speakers can be selected any time but only move while
 Lock Speakers is off. In the plan view a drag changes x and y; in the front view x and z;
@@ -39,7 +39,7 @@ def _pick(px, py):
     # items stacked on the same spot (a floor and a ceiling speaker in the plan):
     # clicking again selects the next one
     close = [h[1] for h in hits if h[0] - hits[0][0] < 4]
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     cur = ('spk', int(Bp.par.Selspeaker)) if int(Bp.par.Selspeaker) else ('pt', int(Bp.par.Selpoint))
     if cur in close:
         return close[(close.index(cur) + 1) % len(close)], v
@@ -49,7 +49,7 @@ def _pick(px, py):
 def onOffToOn(panelValue):
     if panelValue.name != 'lselect':
         return
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     px, py = _mouse(panelValue.owner)
     item, v = _pick(px, py)
     DRAG['item'], DRAG['view'] = item, v
@@ -82,7 +82,7 @@ def onValueChange(panelValue, prev):
     if not panel.panel.lselect:
         return
     m = op('spatial').module
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     kind, row = DRAG['item']
     if kind == 'spk' and m.locked():
         return
@@ -92,7 +92,7 @@ def onValueChange(panelValue, prev):
     a, b = m.from_px(v, px - x0, py - y0)
     snap = max(float(Bp.par.Snap), 1.0)
     a, b = round(a / snap) * snap, round(b / snap) * snap
-    table = parent.Bird.op('speakers' if kind == 'spk' else 'path_points')
+    table = parent.SoundEngine.op('speakers' if kind == 'spk' else 'path_points')
     pos = [float(table[row, c].val) for c in ('x', 'y', 'z')]
     pos[v['ax'][0]] = a
     pos[v['ax'][1]] = b

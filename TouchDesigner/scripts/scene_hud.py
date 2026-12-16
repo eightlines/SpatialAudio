@@ -27,7 +27,7 @@ def onPulse(par):
 def onCook(scriptOp):
     s3 = op('scene3d').module
     m = op('spatial').module
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     W, H = s3.W, s3.H
     img = np.zeros((H, W, 4), np.uint8)
     c = Bp.op('null_status')

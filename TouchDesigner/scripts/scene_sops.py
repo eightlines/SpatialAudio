@@ -33,7 +33,7 @@ def onPulse(par):
 def onCook(scriptOp):
     s3 = op('scene3d').module
     m = op('spatial').module
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     scriptOp.clear()
     scriptOp.pointAttribs.create('Cd')
     if scriptOp.name == 'sop_static':

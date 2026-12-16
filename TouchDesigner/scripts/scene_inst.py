@@ -21,7 +21,7 @@ def onPulse(par):
 def onCook(scriptOp):
     s3 = op('scene3d').module
     m = op('spatial').module
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     c = Bp.op('null_status')
     g = (lambda n, d=0.0: float(c[n][0]) if c is not None and c.chan(n) is not None else d)
     scriptOp.clear()

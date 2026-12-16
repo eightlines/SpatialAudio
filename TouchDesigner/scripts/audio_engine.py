@@ -133,7 +133,7 @@ def onGetCookLevel(scriptOp):
 
 
 def onCook(scriptOp):
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     m = sp()
     # time-slice output, as long as the input's slice (the silent 48 kHz oscillator).
     # Order matters: rate, then numSamples, then isTimeSlice (numSamples is locked once

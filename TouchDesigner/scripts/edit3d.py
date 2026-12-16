@@ -1,4 +1,7 @@
-"""Panel Execute callbacks on the 'viewer3d' container.
+"""Panel Execute callbacks on the SoundEngine container itself (3D view).
+
+The SoundEngine container shows the view as its background (out1) and is the mouse area.
+With Perform View set to 2D these callbacks pass the events on to edit_panel.py.
 
 (Right drag orbit and wheel zoom are in orbit3d.py, from a Mouse In CHOP.)
 Left click        select a path point or speaker (nearest on screen)
@@ -13,7 +16,7 @@ ST = {'item': None}
 
 
 def _shift():
-    k = parent.Bird.op('keys3d')        # Keyboard In CHOP: panels don't report Shift reliably
+    k = parent.SoundEngine.op('keys3d')        # Keyboard In CHOP: panels don't report Shift reliably
     return k is not None and (k['klshift'] > 0 or k['krshift'] > 0)
 
 
@@ -46,8 +49,14 @@ def _pick(px, py):
     return hits[0][2]
 
 
+def _2d():
+    return parent.SoundEngine.par.Editorview.eval() == '2d'
+
+
 def onOffToOn(panelValue):
-    Bp = parent.Bird
+    if _2d():
+        return op('edit_panel').module.onOffToOn(panelValue)
+    Bp = parent.SoundEngine
     panel = panelValue.owner
     name = panelValue.name
     if name == 'lselect':
@@ -67,13 +76,17 @@ def onOffToOn(panelValue):
 
 
 def onOnToOff(panelValue):
+    if _2d():
+        return op('edit_panel').module.onOnToOff(panelValue)
     if panelValue.name == 'lselect':
         ST['item'] = None
     return
 
 
 def onValueChange(panelValue, prev):
-    Bp = parent.Bird
+    if _2d():
+        return op('edit_panel').module.onValueChange(panelValue, prev)
+    Bp = parent.SoundEngine
     panel = panelValue.owner
     name = panelValue.name
     if name not in ('u', 'v'):
@@ -84,7 +97,7 @@ def onValueChange(panelValue, prev):
 
 
 def drag(panel):
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     s3 = op('scene3d').module
     m = op('spatial').module
     kind, row = ST['item']

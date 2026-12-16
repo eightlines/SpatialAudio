@@ -17,7 +17,7 @@ def onPulse(par):
 
 def onCook(scriptOp):
     m = op('spatial').module
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     rw, rd, rh = float(Bp.par.Roomw), float(Bp.par.Roomd), float(Bp.par.Roomh)
     L = m.listener()
     spk = m.speakers()

@@ -1,4 +1,4 @@
-"""Shared helpers for the live bird loop (module DAT 'spatial' inside /project1/Bird).
+"""Shared helpers for the live bird loop (module DAT 'spatial' inside /project1/SoundEngine).
 
 Coordinates are millimetres in the ROOM frame, origin at the centre of the room box:
     x = right, y = front, z = up.

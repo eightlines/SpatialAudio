@@ -1,4 +1,4 @@
-"""Parameter Execute callbacks for the custom parameters on /project1/Bird."""
+"""Parameter Execute callbacks for the custom parameters on /project1/SoundEngine."""
 
 
 def _m():
@@ -23,7 +23,7 @@ def onPulse(par):
     elif n == 'Resetpath':
         m.reset_path()
     elif n == 'Resetview':
-        b = parent.Bird
+        b = parent.SoundEngine
         for k in ('Orbitaz', 'Orbitel', 'Orbitdist', 'Orbittarget'):
             getattr(b.par, k).val = getattr(b.par, k).default
     elif n == 'Restart':
@@ -50,8 +50,8 @@ def onValueChange(par, prev):
         m.write_point_from_pars()
     elif n == 'Editorview':
         p = op('/perform')
-        if p is not None:
-            p.par.winop = parent.Bird.op('viewer3d' if par.eval() == '3d' else 'editor')
+        if p is not None and p.par.winop.eval() != parent.SoundEngine:
+            p.par.winop = parent.SoundEngine   # the switch_view TOP picks the 3D or 2D image
     return
 
 

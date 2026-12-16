@@ -1,6 +1,6 @@
 """Script TOP callbacks: draws the editor (plan, front and side views, info panel) with OpenCV.
 
-The image is the background of the 'editor' container; edit_panel.py turns mouse clicks
+The image is the SoundEngine background in 2D Perform View (switch_view -> out1); edit_panel.py turns mouse clicks
 on it back into room coordinates with the same view maths (spatial.views()).
 """
 import numpy as np
@@ -184,7 +184,7 @@ def onPulse(par):
 
 def onCook(scriptOp):
     m = op('spatial').module
-    Bp = parent.Bird
+    Bp = parent.SoundEngine
     spk = m.speakers()
     S = engine_status(len(spk)) or m.STATUS
     status = S.get('speakers', [])

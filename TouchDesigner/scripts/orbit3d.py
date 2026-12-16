@@ -1,7 +1,7 @@
 """CHOP Execute callbacks on 'mouse3d' (Mouse In CHOP): orbit and zoom for the 3D view.
 
 Container panels don't report the right button or the wheel reliably, so these come from
-the Mouse In CHOP instead, and only act while the mouse is over 'viewer3d'.
+the Mouse In CHOP instead, and only act while the mouse is over the SoundEngine panel in 3D view.
 Right drag orbits round the room centre, the wheel zooms.
 """
 
@@ -9,13 +9,13 @@ ST = {'orbit': None, 'wheel': None}
 
 
 def _over():
-    v = parent.Bird.op('viewer3d')
-    return v is not None and bool(v.panel.inside)
+    b = parent.SoundEngine
+    return b.par.Editorview.eval() == '3d' and bool(b.panel.inside)
 
 
 def onOffToOn(channel, sampleIndex, val, prev):
     if channel.name == 'rbutton' and _over():
-        m, b = channel.owner, parent.Bird
+        m, b = channel.owner, parent.SoundEngine
         ST['orbit'] = (float(m['tx']), float(m['ty']), float(b.par.Orbitaz), float(b.par.Orbitel))
     return
 
@@ -27,7 +27,7 @@ def onOnToOff(channel, sampleIndex, val, prev):
 
 
 def onValueChange(channel, sampleIndex, val, prev):
-    m, b = channel.owner, parent.Bird
+    m, b = channel.owner, parent.SoundEngine
     if channel.name == 'wheel':
         last = ST['wheel']
         ST['wheel'] = val
