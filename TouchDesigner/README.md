@@ -105,8 +105,8 @@ The **Objects** page on SoundEngine has **Add Spline (circle)**, **Add Line (2 p
 static object itself), **Trigger** / **Stop** / **Open Parameters** / **Remove** for it, and the
 selected point's position, **Add Point After Selected**, **Remove Selected Point** and
 **Drag Snap**. **Open Selected Object Parameters** opens the object's own parameters (Audio
-CHOP, Gain, Mode ...). The selected object's points are white with P1, P2 ... labels; other objects'
-points take their colour. `objects_table.py` builds the `objects` and `obj_points` tables from
+CHOP, Gain, Mode ...). Points are drawn in the complementary colour of their curve; the selected
+object's points are brighter and bigger, with P1, P2 ... labels, and the selected point is yellow. `objects_table.py` builds the `objects` and `obj_points` tables from
 the COMPs.
 
 ## Parameters on `/project1/SoundEngine`

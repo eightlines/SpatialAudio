@@ -1,15 +1,23 @@
 """Script DAT callbacks: instance tables for the 3D view (TD metres, colour per instance).
 
-inst_points   - one sphere per point of every spline / line object (its colour, the
-                selected object's points white, the selected point yellow)
+inst_points   - one sphere per point of every spline / line object, in the complementary
+                colour of its curve (the selected object's points brighter and bigger,
+                the selected point yellow)
 inst_speakers - one box per speaker (orange full range, purple sub, brighter when louder,
                 selected yellow)
 inst_objects  - one ball per sound object at its current position, in its colour, swelling
                 for a moment when it is triggered (geo_objects)
 """
+import colorsys
 import numpy as np
 
 SEL = (1.0, 0.8, 0.24)
+
+
+def complement(rgb):
+    """The opposite hue at the same saturation and brightness."""
+    h, l, sat = colorsys.rgb_to_hls(*rgb)
+    return colorsys.hls_to_rgb((h + 0.5) % 1.0, l, sat)
 
 
 def onSetupParameters(scriptOp):
@@ -37,14 +45,15 @@ def onCook(scriptOp):
             if o['kind'] == 'static':
                 continue
             mine = o['name'] == sname
+            comp = complement(o['color'])
             for i, p in enumerate(o['points']):
                 q = s3.td(p)
                 if mine and (i + 1) == sel:
                     col, sc = SEL, 1.4
                 elif mine:
-                    col, sc = (0.95, 0.95, 0.95), 1.0
+                    col, sc = comp, 1.0
                 else:
-                    col, sc = tuple(0.6 * v for v in o['color']), 0.8
+                    col, sc = tuple(0.7 * v for v in comp), 0.8
                 scriptOp.appendRow([q[0], q[1], q[2], sc] + list(col))
     elif scriptOp.name == 'inst_speakers':
         sel = int(Bp.par.Selspeaker)
