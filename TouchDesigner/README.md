@@ -7,6 +7,8 @@ seconds. TouchDesigner renders one feed per real speaker as it plays, from the d
 attenuation and propagation delay between every object and that speaker. It also renders a binaural mix for headphones at the
 centre. Open `SoundEngine.toe` (TouchDesigner 2025.33230).
 
+![Sound Engine, perspective view](../Docs/td_perspective.png)
+
 Everything lives in `/project1/SoundEngine`. Its Python is in `scripts/`, which the DATs sync to, so
 code changes show up as normal diffs.
 
@@ -25,7 +27,7 @@ the editor draws. The audio device outputs live inside the tox. Its DATs load
 which shows the 3D view (single, or plan + elevations, see **Perform View**), and the container itself is the
 mouse area. The 3D view is a scene like the Unreal level, built
 from SOPs and instanced geometry in a Render TOP: the room box, a 1 m floor grid, the spline
-(with its shadow on the floor), white path points, orange speakers (purple subwoofers, brighter
+(with its shadow on the floor), path points, orange speakers (purple subwoofers, brighter
 when louder), a ball for every sound object in its colour (it swells when triggered), lines from every
 sounding object to every speaker
 (brighter for the louder ones), and the listener with a 3D arrow to the front (SOPs `arrow_shaft` and `arrow_head` -> `null_arrow`,
@@ -58,6 +60,8 @@ The scripts are `scene3d.py` (camera maths shared by the render, labels and pick
 positions) and `edit3d.py` (left click and drag) and `orbit3d.py` (right drag and wheel, from the `mouse3d` Mouse In CHOP; Shift comes from the `keys3d` Keyboard In CHOP).
 
 ## Plan + Elevations view
+
+![Plan and elevations](../Docs/td_plan_elevations.png)
 
 With **Perform View** set to **Plan + Elevations**, `switch_render` swaps the single render for
 `layout_quad`: Top on the left (straight down, full height), Front top right and Left bottom

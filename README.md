@@ -1,4 +1,45 @@
-# Spatial Audio: Bird Loop
+# Spatial Audio
+
+Room-scale spatial sound for a room with real speakers in it. Sound objects (a bird, a river, an
+engine ...) move along splines or lines, or sit still, and play when triggered or on a loop.
+The engine renders one feed per real speaker from the distance and delay between every object
+and that speaker, plus a binaural mix for headphones at the centre.
+
+There are two versions in this repo:
+
+* **TouchDesigner Sound Engine** (`TouchDesigner/`): the live version. Build and edit the scene
+  while it plays: add sound objects, drag their points and the speakers, trigger sounds on demand.
+* **Unreal bird loop** (the rest of the repo): the original UE 5.9 test scene, which renders eight
+  corner microphone recordings offline.
+
+## TouchDesigner Sound Engine
+
+Open `TouchDesigner/SoundEngine.toe` (TouchDesigner 2025.33230) and open the Perform window.
+The full guide is [TouchDesigner/README.md](TouchDesigner/README.md).
+
+![Sound Engine, perspective view](Docs/td_perspective.png)
+
+The 3D view shows the room, the speakers with their live levels, every sound object with its path,
+points and influence sphere, and the listener with an arrow to the front. Lines run from each
+sounding object to every speaker, brighter for the louder ones.
+
+* **Mouse:** left drag moves a point, object or speaker (Shift + drag moves it up or down).
+  Right drag or a left drag on empty background orbits, middle drag pans and the wheel zooms.
+* **Keys:** 1 / 2 / 3 snap to the Top, Front and Left views, O / P switch between orthographic
+  and perspective.
+* **Sound objects:** add a spline, line or static object from the Objects page. Each one has its
+  own Audio CHOP, gain, trigger or loop mode, lap time, start offset, colour and influence sphere.
+* **Speakers:** add or remove speakers and subwoofers, set the room size, and lock them once the
+  room is set up. The `spacing_mm` table lists the measurements for setting up the real room.
+* **Audio:** the engine runs in its own process (`AudioEngine.tox` in a TouchEngine COMP), so the
+  editor can't make it stutter. Mute keeps everything moving while silencing the outputs.
+
+**Plan + Elevations** (Perform View on the View page) shows Top, Front and Left orthographic views
+at the same scale. You can click and drag in any of them.
+
+![Sound Engine, plan and elevations](Docs/td_plan_elevations.png)
+
+## Unreal bird loop
 
 An Unreal Engine 5.9 test scene for room-scale spatial sound. A red cube (the "bird") flies a
 warped circle (about 22 m across, ±3.8 m up and down) around a listener at the centre of a 12 m
@@ -10,7 +51,7 @@ room, through TouchDesigner or any multichannel player.
 
 ![Centre headphone monitoring](Docs/screenshot_centre_headphones.png)
 
-## Run it
+### Run it
 
 1. Open `VolumetricSound.uproject` (UE 5.9) and the map `Content/SpatialAudio/Maps/BirdLoop`.
 2. Press Play. You hear the bird through Unreal's spatial audio, from the centre of the room.
@@ -32,7 +73,7 @@ marker with crosshair lines in the 3D view (live and centre modes mark the liste
 
 ![Mic 3 selected](Docs/screenshot_mic3_selected.png)
 
-## How the sound works
+### How the sound works
 
 * **Live (the listener):** the bird plays `BirdCall` attached to the cube with the attenuation
   asset `ATT_Bird`: inverse distance (gain 1 at 1 m, minus 6 dB per doubling), plus air absorption
@@ -49,7 +90,7 @@ marker with crosshair lines in the 3D view (live and centre modes mark the liste
 
 ![Mic levels over one lap](Docs/recordings_levels.png)
 
-## The recordings
+### The recordings
 
 `Recordings/` holds:
 
@@ -72,14 +113,14 @@ Front is +X, right is +Y (Unreal axes), floor is -6 m and ceiling +6 m from the 
 | 7 | Ceiling Back Right | -6, +6, +6 |
 | 8 | Ceiling Back Left | -6, -6, +6 |
 
-### TouchDesigner
+#### Play the recordings in TouchDesigner
 
 Load `Recordings/Mics_8ch.wav` in an **Audio File In CHOP** (Play Mode: Sequential, Repeat on)
 and send it to an **Audio Device Out CHOP** on an 8-output interface, mapping channel N to the
 speaker in corner N. To play one corner at a time, put a Select CHOP between them.
 For headphones, play `Center_Binaural.wav` on a stereo output instead.
 
-## Change the scene, then re-render
+### Change the scene, then re-render
 
 * Path shape: select `BirdPath` and edit the **Path Shape** values (Radius, RadialWarp,
   RadialLobes, VerticalWarp, VerticalLobes, VerticalPhase, NumPoints).
@@ -95,7 +136,7 @@ py "Tools/spatial_audio/ue_render_mics.py"
 This writes new WAVs to `Recordings/`, reimports them and hooks them up to the scene.
 `Tools/spatial_audio/birdcall.py` synthesises the bird call itself.
 
-## Project layout
+### Project layout
 
 | Path | What |
 | --- | --- |
